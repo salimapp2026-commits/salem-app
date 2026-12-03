@@ -20,8 +20,8 @@ below). Android: waiting for Android Studio.
 | # | Screen (old route) | iOS | Android | Old app |
 |---|---|---|---|---|
 | 1 | Splash / role funnel (`/`) | ✅ | — | 🅾️ |
-| 2 | Sign in (`/(auth)/sign-in`) | ✅ | — | 🅾️ |
-| 3 | Sign up (`/(auth)/sign-up`) | ✅ | — | 🅾️ |
+| 2 | Sign in (`/(auth)/sign-in`) — if the email isn't confirmed yet, a "send the email again" link appears (one a minute; founder 2026-11-30) | ✅ | 🔨 check on the phone | 🅾️ |
+| 3 | Sign up (`/(auth)/sign-up`) — an email account now gets a password typed twice ("create password" / "confirm password", 8+ characters, must match; founder 2026-11-26) instead of the magic link; Supabase emails a confirmation link, then the person signs in with that password. The "check your email" screen adds "not there? check your spam or promotions folder." A phone number still goes to the SMS code screen | ✅ | 🔨 check on the phone | 🅾️ |
 | 4 | Phone sign-in / OTP (`/(auth)/phone-sign-in`) | ✅ | — | 🅾️ |
 | 5 | Auth callback (reset / confirm link) (`/auth-callback`) | 🔨 | — | 🅾️ |
 | 6 | Role select (`/(onboarding)/role-select`) | 🔨 | — | 🅾️ |
@@ -33,7 +33,7 @@ below). Android: waiting for Android Studio.
 | 12 | Messages list (`/messages`) | 🔨 | — | 🅾️ |
 | 13 | Message thread (`/messages/[id]`) | 🔨 | — | 🅾️ |
 | 14 | "Are you OK?" fall overlay | 🔨 | — | 🅾️ |
-| 15 | SOS button + confirm | 🔨 | — | 🅾️ |
+| 15 | SOS button + confirm — location (founder 2026-11-30): on the elder's first open of the home, Salem explains why and shows Android's dialog (once per phone); if it's off, the home shows "Turn on location so your family knows where you are" with a button to the phone's settings, and an SOS still goes out without a location. the elder's SOS then opens the dialer with the ambulance number 123 typed in (tel:, no call permission; the elder presses call); it waits for the alert and location at most 5 s and opens even offline (founder 2026-11-21, in 0.9.3-beta) | 🔨 | 🔨 check on the emulator | 🅾️ |
 | 16 | Family dashboard (`/(family)`) — rebuilt to Figma 2026-10-31 | 🔨 | 🔨 design preview only; needs the caregiver signed in | 🅾️ |
 | 17 | Family alerts (`/(family)/alerts`) | 🔨 | — | 🅾️ |
 | 18 | Care circle + invites (`/(family)/circle`) | 🔨 | — | 🅾️ |

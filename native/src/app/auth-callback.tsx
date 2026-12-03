@@ -12,6 +12,7 @@ import { Button } from '@/components/Button';
 import { supabase } from '@/lib/supabase';
 import { authErrorKey } from '@/lib/auth';
 import { handleAuthLink, isAuthLink } from '@/lib/authLink';
+import { newPasswordProblem } from '@/lib/passwordRules';
 import { t } from '@/lib/i18n';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
@@ -84,12 +85,9 @@ function ResetPasswordForm() {
 
   const submit = async () => {
     setError(null);
-    if (password.length < 8) {
-      setError(t('auth.callback.passwordTooShort'));
-      return;
-    }
-    if (password !== confirm) {
-      setError(t('auth.callback.passwordMismatch'));
+    const problem = newPasswordProblem(password, confirm);
+    if (problem) {
+      setError(t(problem));
       return;
     }
     setBusy(true);

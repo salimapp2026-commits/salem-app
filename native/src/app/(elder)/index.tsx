@@ -19,6 +19,7 @@ import { VitalCards, bandLine } from '@/components/VitalCards';
 import { CareTriangle, DoseClockIcon, DoseTakenIcon, DoubleCheckIcon, PhoneIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { useCircleCorners, useElderStats, useTodayDoses } from '@/lib/elderHomeData';
+import { useElderLocation } from '@/lib/locationPrompt';
 import { useAuthStore } from '@/stores/authStore';
 import { formatTime, t, tf } from '@/lib/i18n';
 import {
@@ -52,6 +53,8 @@ export default function ElderHome() {
 
   const stats = useElderStats(userId);
   const circle = useCircleCorners(userId);
+  // First open: ask for location (with Salem's explanation); while it's off, one line + a button.
+  const location = useElderLocation(true);
 
   return (
     <ElderHomeView
@@ -64,6 +67,8 @@ export default function ElderHome() {
       onTook={(id) => respond.mutate({ id, status: 'done' })}
       onRemind={(id) => respond.mutate({ id, status: 'snoozed' })}
       onTab={onTab}
+      locationOff={location.locationOff}
+      onLocationSettings={location.openLocationSettings}
     />
   );
 }
@@ -78,10 +83,13 @@ export type ElderHomeProps = {
   onTook: (id: number) => void;
   onRemind: (id: number) => void;
   onTab: (key: TabKey) => void;
+  /** Location is off for this phone: show "Turn on location…" with a button to the phone's settings. */
+  locationOff?: boolean;
+  onLocationSettings?: () => void;
 };
 
 /** The screen itself, data in, events out — also rendered by the emulator-only design preview. */
-export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab }: ElderHomeProps) {
+export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab, locationOff, onLocationSettings }: ElderHomeProps) {
   const call = (phone: string | null) => phone && void Linking.openURL(`tel:${phone}`);
   const caregiverPhone = dialable(caregiver?.phone_e164);
   const doctorPhone = dialable(doctor?.phone_e164);
@@ -103,6 +111,21 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
             </View>
           ) : null}
         </View>
+
+        {locationOff ? (
+          <View style={styles.locLine}>
+            <Text style={styles.locText}>{t('locPrompt.homeLine')}</Text>
+            <Pressable
+              onPress={onLocationSettings}
+              style={styles.locButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('locPrompt.homeButton')}
+              hitSlop={8}
+            >
+              <Text style={styles.locButtonText}>{t('locPrompt.homeButton')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={styles.stats}><VitalCards stats={s} side={13} /></View>
 
@@ -239,6 +262,14 @@ const styles = StyleSheet.create({
   badgeNeutral: { backgroundColor: colors.lavender },
   badgeText: { ...textStyle(elderType.badge), color: colors.mintInk },
   badgeTextNeutral: { color: colors.inkMuted },
+
+  locLine: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 22, marginTop: 18,
+    backgroundColor: colors.surface, borderRadius: radius.stat, paddingVertical: 12, paddingHorizontal: 16,
+  },
+  locText: { ...textStyle(elderType.body), color: colors.ink, flex: 1 },
+  locButton: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 18, minHeight: touch.elderMin, justifyContent: 'center' },
+  locButtonText: { ...textStyle(elderType.body), color: colors.textInverse, fontWeight: '600' },
 
   stats: { marginTop: 42 },
 

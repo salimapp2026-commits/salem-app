@@ -11,8 +11,9 @@ something is wrong.
 - **Elder**: a simple home screen with large buttons. SOS, today's medicines,
   Rafiq, and messages to the family.
 - **Caregiver** (son, daughter, relative): sees whether the elder is okay, gets
-  alerts, sees medicines and readings, and sees location while the elder's app
-  is open.
+  alerts, sees medicines and readings, and sees the elder's location with every
+  SOS. Live location while the elder's app is open is free for everyone during
+  the beta and becomes part of Salem Pro later.
 - **Doctor**: sees the health data the family shares and writes prescriptions.
   Doctors never see location.
 
@@ -22,9 +23,11 @@ the database with row-level security, not only in the app.
 ## Features
 
 - **SOS**: a confirmed press alerts the care circle at once, then adds the
-  phone's location.
-- **Fall detection**: fall alerts from the Salem Band, with an "Are you okay?"
-  step. The band is still a prototype; see Status below.
+  phone's location. The elder's phone then opens the dialer with the ambulance
+  number 123 typed in, so one more tap calls for help (Salem never places the
+  call itself). It opens even without internet.
+- **Fall detection** (Salem Band prototype, not in the beta app yet): fall
+  alerts from the Salem Band, with an "Are you okay?" step. See Status below.
 - **Medicine reminders**: a push to the elder's phone at each dose time with
   **Taken / Not yet / Later**. Not yet and Later remind again, with at most 3
   reminders per dose.
@@ -90,16 +93,24 @@ docs/                 design notes: band protocol, Rafiq ML plan and results, da
 
 ## Status
 
-A beta with real families in Egypt. **Android only.** The Salem Band is a
-working prototype: the firmware, the case and the server path for band data
-are built and tested with a simulator, but the beta app does not pair with the
-band over Bluetooth yet.
+Preparing a beta with families in Egypt. **Android only.**
+
+The band firmware runs on real hardware: heart rate, skin temperature, motion
+and fall detection, GPS and the SOS button all work, and the band sends its data
+and SOS alerts to a phone over Bluetooth (tested with nRF Connect, 2 Dec 2026).
+Pairing with the Salem app is in progress.
 
 ## Download the APK
 
-Get **Salem-0.9.2-beta.apk** from the
-[latest release](https://github.com/salimapp2026-commits/salem-app/releases/latest).
-The release notes have the SHA-256 checksum and the install steps.
+**[Download Salem for Android (APK)](https://github.com/salimapp2026-commits/salem-app/releases/latest/download/Salem.apk)**
+
+This link always gets the newest version (now **0.9.3-beta**). Every version,
+with its SHA-256 checksum and install steps, is on the
+[Releases](https://github.com/salimapp2026-commits/salem-app/releases) page.
+
+To install, open the file on the phone and allow **Install unknown apps** when
+Android asks. If you have 0.9.2 or later, the new version installs over it and
+keeps you signed in. Versions before 0.9.2 must be uninstalled first.
 
 ## Team
 

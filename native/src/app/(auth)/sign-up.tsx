@@ -1,8 +1,9 @@
-// Create-account screen, laid out to match the Salem visual identity exactly:
-// full name, phone number, email — no password. Submitting emails a magic link
-// (Supabase signInWithOtp with shouldCreateUser); the display name and phone
-// ride along in user metadata so handle_new_user can seed the profile when the
-// link is opened and /auth-callback attaches the session.
+// Create-account screen in the Salem visual identity: full name, email or phone
+// number, and — for an email — a password typed twice (founder, 2026-11-26).
+// An email account is created with Supabase signUp (email + password); Supabase
+// emails a confirmation link, and once it's opened the person signs in with that
+// password. The display name rides along in user metadata so handle_new_user can
+// seed the profile. A phone number still goes to the SMS code screen (no password).
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from '@/navigation/router';
@@ -13,12 +14,13 @@ import {
   AuthScreen,
   AuthSmile,
 } from '@/components/AuthShell';
-import { authErrorKey, normalizePhone, signUpPasswordless } from '@/lib/auth';
+import { authErrorKey, normalizePhone, signUpWithEmail } from '@/lib/auth';
+import { newPasswordProblem } from '@/lib/passwordRules';
 import { t } from '@/lib/i18n';
 import { type } from '@/theme/tokens';
 
 // One field accepts either form, so we route on content: anything containing
-// "@" is treated as an email (magic link), anything else as a phone number
+// "@" is treated as an email (password sign-up), anything else as a phone number
 // (SMS OTP, continued on the phone screen).
 function looksLikeEmail(value: string): boolean {
   return value.includes('@');
@@ -28,21 +30,38 @@ export default function SignUp() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
+  // A phone number signs up with an SMS code, so the password fields only show
+  // until the field clearly holds a phone number.
+  const isPhone = contact.trim() !== '' && !looksLikeEmail(contact.trim());
+
   const submit = async () => {
-    setBusy(true);
     setError(null);
     const value = contact.trim();
+    if (looksLikeEmail(value)) {
+      const problem = newPasswordProblem(password, confirm);
+      if (problem) {
+        setError(t(problem));
+        return;
+      }
+    }
+    setBusy(true);
     try {
       if (looksLikeEmail(value)) {
-        await signUpPasswordless({
+        const data = await signUpWithEmail({
           email: value,
+          password,
           displayName: name.trim(),
         });
-        setSent(true);
+        // With email confirmation on (salem-prod), there's no session until the
+        // link is opened; without it, the account is signed in at once.
+        if (data.session) router.replace('/');
+        else setSent(true);
       } else {
         // Phone path — hand off to the OTP screen with the number prefilled.
         const e164 = normalizePhone(value, '+20');
@@ -64,8 +83,11 @@ export default function SignUp() {
         <View style={styles.center}>
           <Text style={styles.sentTitle}>check your email</Text>
           <Text style={styles.sentBody}>
-            we sent a sign-in link to {contact.trim()}. open it to finish
-            creating your account.
+            we sent a confirmation link to {contact.trim()}. open it, then sign in
+            with your email and the password you just chose.
+          </Text>
+          <Text style={styles.sentBody}>
+            not there? check your spam or promotions folder.
           </Text>
           <View style={styles.sentCta}>
             <AuthButton
@@ -99,6 +121,30 @@ export default function SignUp() {
         autoCapitalize="none"
         autoComplete="email"
       />
+      {isPhone ? null : (
+        <>
+          <AuthField
+            icon="lock-closed"
+            label="create password"
+            placeholder="at least 8 characters"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+          />
+          <AuthField
+            icon="lock-closed"
+            label="confirm password"
+            placeholder="type the password again"
+            value={confirm}
+            onChangeText={setConfirm}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+          />
+        </>
+      )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -106,7 +152,7 @@ export default function SignUp() {
         label="create account"
         onPress={submit}
         loading={busy}
-        disabled={!name.trim() || !contact.trim()}
+        disabled={!name.trim() || !contact.trim() || (!isPhone && (!password || !confirm))}
       />
 
       <AuthSmile />

@@ -192,7 +192,10 @@ export function authErrorKey(err: unknown): string {
   if (code === 'email_not_confirmed' || lower.includes('email not confirmed')) {
     return 'auth.error.emailNotConfirmed';
   }
-  if (lower.includes('rate limit') || code === 'over_email_send_rate_limit') {
+  if (code === 'weak_password' || lower.includes('password should')) {
+    return 'auth.error.weakPassword';
+  }
+  if (lower.includes('rate limit') || lower.includes('security purposes') || code === 'over_email_send_rate_limit') {
     return 'auth.error.rateLimited';
   }
   if (lower.includes('network')) {

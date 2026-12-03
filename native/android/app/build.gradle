@@ -84,8 +84,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // One APK for the whole beta (founder, 2026-10-30). Raise versionCode for
         // any emergency APK so it installs over this one.
-        versionCode 3
-        versionName "0.9.2-beta"
+        versionCode 6
+        versionName "0.9.3-beta"
         // Emulator test builds may write sample readings into Health Connect; the family APK
         // may not (the placeholders become INTERNET, already declared).
         def testTools = project.hasProperty('salemEmulatorOnly')

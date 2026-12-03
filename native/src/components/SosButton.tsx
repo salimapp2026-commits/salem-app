@@ -4,9 +4,14 @@
 // Two shapes, same behaviour:
 //   "fab"  — the floating circle on the elder home.
 //   "pill" — the red header pill from the Figma dashboard/doctor screens.
-import { useState } from 'react';
+//
+// The elder's own SOS also opens the phone's dialer with the ambulance number
+// typed in (lib/emergency.ts); the elder presses call. Caregivers and doctors
+// only send the alert.
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -16,6 +21,8 @@ import {
 import { AlarmClockPlusIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { currentPosition } from '@/lib/currentPosition';
+import { AMBULANCE_NUMBER, DIAL_AFTER_MAX_MS, ambulanceDialUrl, settledOrAfter } from '@/lib/emergency';
+import { tf } from '@/lib/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { colors, radius, shadow, space, statType, textStyle, touch, type } from '@/theme/tokens';
 
@@ -25,37 +32,57 @@ export function SosButton({ variant = 'fab' }: { variant?: 'fab' | 'pill' }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isElder = useAuthStore((s) => s.role) === 'elder';
+  // The dialer opens once per SOS: a retry after an error doesn't open it again.
+  const dialed = useRef(false);
+
+  const close = () => {
+    setOpen(false);
+    setDone(false);
+    dialed.current = false;
+  };
 
   const fire = async () => {
     setBusy(true);
     setError(null);
-    // The SOS goes out first, never waiting for GPS.
-    const { data, error: err } = await supabase.rpc('raise_sos', {});
+    // The SOS goes out first, never waiting for GPS. Promise.resolve runs the
+    // request once (the Supabase builder sends again on every .then).
+    const sos = Promise.resolve(supabase.rpc('raise_sos', {}));
+    // Where the elder is, looked for now while Salem is still in front (only the
+    // elder's own SOS; the server refuses anyone else's location).
+    const pos = isElder ? currentPosition() : null;
+
+    // The ambulance: open the dialer once the alert is out and the location had a
+    // moment, but never later than DIAL_AFTER_MAX_MS. It opens even when the alert
+    // failed (no network): the ambulance is reachable without the internet.
+    if (isElder && !dialed.current) {
+      dialed.current = true;
+      void settledOrAfter(pos ? [sos, pos] : [sos], DIAL_AFTER_MAX_MS).then(() =>
+        Linking.openURL(ambulanceDialUrl()).catch(() => {}),
+      );
+    }
+
+    const { data, error: err } = await sos;
     setBusy(false);
     if (err) {
       setError(err.message);
       return;
     }
-    // Then, in the background, add where the elder is right now (only the
-    // elder's own SOS; the server refuses anyone else's).
+    // Then, in the background, add the location to the alert.
     const alertId = (data as { id?: string } | null)?.id;
-    if (alertId && isElder) {
-      void currentPosition().then((pos) => {
-        if (!pos) return;
+    if (alertId && pos) {
+      void pos.then((p) => {
+        if (!p) return;
         void supabase.rpc('add_sos_location', {
           p_alert_id: alertId,
-          p_lat: pos.lat,
-          p_lon: pos.lon,
-          p_accuracy_m: pos.accuracy_m,
+          p_lat: p.lat,
+          p_lon: p.lon,
+          p_accuracy_m: p.accuracy_m,
         });
       });
     }
     setDone(true);
     // auto-close after a short confirmation
-    setTimeout(() => {
-      setOpen(false);
-      setDone(false);
-    }, 2500);
+    setTimeout(close, 2500);
   };
 
   return (
@@ -83,7 +110,7 @@ export function SosButton({ variant = 'fab' }: { variant?: 'fab' | 'pill' }) {
         visible={open}
         transparent
         animationType="fade"
-        onRequestClose={() => !busy && !done && setOpen(false)}
+        onRequestClose={() => !busy && !done && close()}
       >
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
@@ -93,10 +120,13 @@ export function SosButton({ variant = 'fab' }: { variant?: 'fab' | 'pill' }) {
                 <Text style={styles.body}>
                   Everyone in the care circle will be notified immediately.
                 </Text>
+                {isElder ? (
+                  <Text style={styles.body}>{tf('sos.ambulanceHint', { n: AMBULANCE_NUMBER })}</Text>
+                ) : null}
                 {error ? <Text style={styles.error}>{error}</Text> : null}
                 <View style={styles.row}>
                   <Pressable
-                    onPress={() => !busy && setOpen(false)}
+                    onPress={() => !busy && close()}
                     style={[styles.action, styles.cancel]}
                   >
                     <Text style={styles.cancelLabel}>Cancel</Text>

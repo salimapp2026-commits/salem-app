@@ -1,5 +1,11 @@
 # Rafiq rebuild — notes for the lawyer
 
+> **Update, December 2026.** These notes are from October, when the old AI chat was
+> removed. Since then an optional Rafiq chat was added that **does** use an outside AI
+> provider (Fireworks AI, USA), only after the person turns it on. The statements below
+> about "no chat", "no photos" and "no health data is sent to any outside AI provider"
+> describe October. The current policy is `native/src/lib/privacyPolicy.ts`.
+
 _Prepared 2026-10-22 on branch `feature/rafiq-ml`. The legal text in the app has
 **not** been changed; this lists what is now inaccurate and a suggested
 direction. Final wording is the lawyer's._

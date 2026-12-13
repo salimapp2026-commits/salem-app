@@ -6,6 +6,8 @@ import { useAuthStore, bucketForRole } from '@/stores/authStore';
 import { supabaseConfigured } from '@/lib/supabase';
 import { colors, radius, space, type } from '@/theme/tokens';
 import { t } from '@/lib/i18n';
+import { hasAcceptedPrivacy } from '@/lib/privacyConsent';
+import { healthAsked } from '@/lib/healthProfile';
 
 export default function Index() {
   const { bootstrapping, roleLoaded, roleChosen, roleReadFailed, session, role, retryRole } =
@@ -36,6 +38,11 @@ export default function Index() {
 
   if (!session) return <Redirect href="/(auth)/sign-in" />;
 
+  // Once per policy version: an account that hasn't agreed to the current privacy
+  // policy (older accounts, or a phone sign-in that skipped the sign-up screen) reads
+  // it and presses "I agree" before anything else.
+  if (!hasAcceptedPrivacy(session.user)) return <Redirect href={{ pathname: '/legal/privacy', params: { agree: '1' } }} />;
+
   // The role couldn't be read (no network, or the session still refreshing). Not
   // role-select: an existing user choosing there would overwrite their real role.
   // A token refresh reads again by itself; this screen then moves on.
@@ -60,6 +67,9 @@ export default function Index() {
   // role. Onboarding is driven by whether they have actually CHOSEN one.
   const bucket = bucketForRole(role);
   if (!roleChosen || !bucket) return <Redirect href="/(onboarding)/role-select" />;
+  // step35a: an elder is asked for their health history once (with "Later"), right after
+  // choosing the role. Older elder accounts see it once on their next open.
+  if (bucket === 'elder' && !healthAsked(session.user)) return <Redirect href={{ pathname: '/health-history', params: { onboarding: '1' } }} />;
   if (bucket === 'elder') return <Redirect href="/(elder)" />;
   if (bucket === 'doctor') return <Redirect href="/(doctor)" />;
   return <Redirect href="/(family)" />;

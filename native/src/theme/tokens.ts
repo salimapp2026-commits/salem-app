@@ -40,6 +40,29 @@ export const colors = {
   alertInfo: '#3a9aff',
   success: '#10b981',            // activity icon
   successSoft: '#ebf9f3',
+  // ---- December 2026 frames (Notifications, SOS confirmation, medication management)
+  navyInk: '#1a237e',            // card titles on the December frames
+  slateInk: '#4c5671',           // card meta lines ("Today, 8:05 AM · …")
+  periwinkle: '#e8eaf6',         // secondary card buttons ("View medication checklist")
+  dangerSoft: '#fff0f1',         // help-request card
+  danger: '#a52234',             // help-request title and button
+  dangerInk: '#8f1b2e',          // SOS confirmation title
+  dangerTint: '#f9dde1',         // SOS warning-icon circle
+  dangerMute: '#f0e5ea',         // SOS close button
+  dialogInk: '#34344a',          // SOS confirmation body
+  cardInk: '#151934',            // medicine names on information cards
+  bubbleMeta: '#dad7ff',         // time line on my message bubbles
+  cardBadge: '#f5f7ff',          // neutral status badge ("Next dose")
+  inputBorder: '#e3e5ee',        // form fields
+  tabOn: '#e8eaf6',              // open tab pill (Figma Main navigation)
+  tabInkOn: '#1a237e',           // open tab icon + label
+  tabInk: '#4c5671',             // other tabs
+  tabPressed: '#f4f5fa',         // a tab while pressed
+  switchOff: '#b4b6c1',          // switch track when off ("Disabled control", Dec frames)
+  authButton: '#000000',         // "Continue" on Create an account
+  authPlaceholder: '#828282',    // field placeholder
+  authFine: '#c9c6f2',           // fine print (the frame's #9b9b9b, lifted for contrast on indigo)
+  scrim: 'rgba(20, 18, 41, 0.5)', // "Muted scrim · 50%"
   // ---- chrome
   tabInactive: 'rgba(255,255,255,0.5)',   // Tab Bar icons not selected
   homeIndicator: '#112e4c',
@@ -67,6 +90,9 @@ export const radius = {
   doseCard: 22,    // "Medication dose" cards
   panel: 24,       // "Information card", care-circle card
   back: 20,        // 40×40 back button
+  notice: 16,      // Notifications cards
+  noticeButton: 12,
+  dialog: 24,      // SOS confirmation dialog
 } as const;
 
 // Touch targets. Elder UI never goes below 64 (brand spec); the design's elder

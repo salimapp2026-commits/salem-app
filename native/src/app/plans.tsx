@@ -22,9 +22,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { safeBack } from '@/lib/nav';
+import { useRouter } from '@/navigation/router';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fontFor } from '@/theme/tokens';
+import { getCountry, getTimeZone } from 'react-native-localize';
+import { currencyFor, formatPlanPrice } from '@/lib/planPrice';
 
 // DB enum public.subscription_plan is (free, family, premium). The design names
 // the tiers FREE / PREMIUM / VIP, so the middle and top tiers map onto the
@@ -35,57 +38,43 @@ type Plan = {
   key: PlanKey;
   tab: string;
   name: string;
-  price: string;
   period: string;
   cta: string;
   features: string[];
 };
 
+// Figma 187:2249 / 187:2326 / 187:2403 (Dec 2026): feature lines as the frames. Prices by
+// country (lib/planPrice): in Egypt EGP 0 / 199 / 349, elsewhere $0 / $4.9 / $9.9.
+// The AI-token lines describe the plans as designed; Rafiq doesn't count tokens yet.
 const PLANS: Plan[] = [
   {
     key: 'free',
     tab: 'FREE',
     name: 'FREE',
-    price: '$0',
     period: '/month',
     cta: 'Get Free',
-    features: [
-      '1 Caregiver',
-      'Limited storage for vital signs',
-      'Rafiq alerts when readings are unusual for them',
-      'No GPS tracking',
-    ],
+    features: ['1 Caregiver', 'Limited storage for vital signs', 'Limited AI', 'Monthly AI token update', 'No GPS tracking'],
   },
   {
     key: 'family',
     tab: 'PREMIUM',
     name: 'PREMIUM',
-    price: '$1.99',
     period: '/month',
-    cta: 'Choose Premium',
-    features: [
-      'Up to 5 caregivers',
-      'Full vital-sign history',
-      'Rafiq insights: day, week and month trends',
-      'GPS tracking',
-    ],
+    cta: 'Subscribe Now',
+    features: ['2–3 Caregivers', 'Unlimited storage for vital signs', 'AI features included', 'Weekly AI token update', 'Live location tracking'],
   },
   {
     key: 'premium',
     tab: 'VIP',
     name: 'VIP',
-    price: '$9.9',
     period: '/month',
     cta: 'Go VIP',
-    features: [
-      'Unlimited Caregiver',
-      'Un limited storage for vital signs',
-      'All premium features',
-    ],
+    features: ['Unlimited caregivers', 'Unlimited storage for vital signs', 'Unlimited AI', '3-day AI token update', 'All premium features'],
   },
 ];
 
 export default function Plans() {
+  const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
   const qc = useQueryClient();
   const [tab, setTab] = useState<PlanKey>('free');
@@ -93,6 +82,9 @@ export default function Plans() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const plan = useMemo(() => PLANS.find((p) => p.key === tab)!, [tab]);
+  const currency = useMemo(() => {
+    try { return currencyFor({ timeZone: getTimeZone(), country: getCountry() }); } catch { return 'USD' as const; }
+  }, []);
 
   const current = useQuery({
     queryKey: ['subscription', userId],
@@ -113,9 +105,8 @@ export default function Plans() {
     setNotice(null);
 
     if (plan.key !== 'free') {
-      // No billing provider is wired yet — say so plainly instead of
-      // implying a charge went through.
-      setNotice('Payments are not enabled yet. We\u2019ll let you know as soon as this plan is available.');
+      // Paid plans go to "Choose Your Payment Method" (187:2481); no charge is wired yet.
+      router.push({ pathname: '/payment', params: { plan: plan.key } });
       return;
     }
 
@@ -139,7 +130,7 @@ export default function Plans() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
         <Pressable onPress={safeBack} style={styles.back} accessibilityLabel="Back">
-          <Feather name="chevron-left" size={20} color={colors.primary} />
+          <Feather name="arrow-left" size={16} color="#0f172a" />
         </Pressable>
         <Image
           source={require('@/assets/brand/wordmark-white.png')}
@@ -160,9 +151,9 @@ export default function Plans() {
           </Text>
         </View>
 
-        {/* Segmented FREE / PREMIUM / VIP switch */}
+        {/* Segmented FREE / PREMIUM / VIP switch: three pills overlapping by 10 */}
         <View style={styles.segment}>
-          {PLANS.map((p) => {
+          {PLANS.map((p, i) => {
             const on = p.key === tab;
             return (
               <Pressable
@@ -171,7 +162,7 @@ export default function Plans() {
                   setTab(p.key);
                   setNotice(null);
                 }}
-                style={[styles.segmentItem, on && styles.segmentItemOn]}
+                style={[styles.segmentItem, i < PLANS.length - 1 && { marginRight: -10 }, p.key === 'family' && { width: 90 }, on && styles.segmentItemOn]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
               >
@@ -187,7 +178,7 @@ export default function Plans() {
         <View style={styles.card}>
           <Text style={styles.planName}>{plan.name}</Text>
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{plan.price}</Text>
+            <Text style={styles.price}>{formatPlanPrice(plan.key, currency)}</Text>
             <Text style={styles.period}>{plan.period}</Text>
           </View>
 
@@ -197,7 +188,7 @@ export default function Plans() {
             {plan.features.map((f) => (
               <View key={f} style={styles.featureRow}>
                 <View style={styles.check}>
-                  <Feather name="check" size={12} color={colors.primary} />
+                  <Feather name="check" size={10} color="#5f5af6" />
                 </View>
                 <Text style={styles.featureText}>{f}</Text>
               </View>
@@ -231,120 +222,49 @@ export default function Plans() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.primary },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    paddingHorizontal: 20,
-    paddingTop: space.s,
-  },
+  safe: { flex: 1, backgroundColor: '#261cc1' },
+  // Back 40 white round at (19, 95); wordmark 229 × 83 at (90, 67) (status bar 32 in the frames).
+  topBar: { height: 101, marginTop: 20 },
   back: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    position: 'absolute', left: 19, top: 28, width: 40, height: 40, borderRadius: 20,
+    backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000000', shadowOpacity: 0.03, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  wordmark: { width: 160, height: 56 },
+  wordmark: { position: 'absolute', left: 90, top: 0, width: 229, height: 83 },
 
-  scroll: { padding: 20, gap: 20 },
+  scroll: { paddingBottom: 24 },
 
-  hero: { gap: 6, paddingTop: 12 },
-  heroTitle: {
-    fontFamily: type.display.fontFamily,
-    fontSize: 26,
-    lineHeight: 34,
-    color: colors.textInverse,
-    textAlign: 'center',
-  },
-  heroSub: {
-    fontFamily: type.body.fontFamily,
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.onPrimary,
-    textAlign: 'center',
-  },
+  // "Choose Your Plan" (187:2403): 28 bold white, the line 15 under it.
+  hero: { gap: 8, marginTop: 4, alignItems: 'center' },
+  heroTitle: { fontFamily: fontFor(700), fontSize: 26, lineHeight: 34, color: '#ffffff', textAlign: 'center' },
+  heroSub: { fontFamily: fontFor(400), fontSize: 15, lineHeight: 21, color: '#ffffff', textAlign: 'center' },
 
+  // Toggle #f5f5f5 p4 r20 h40 w276, centred; pills px16 py6 r16, 13/600 white, #08f / active #261cc1.
   segment: {
-    flexDirection: 'row',
-    alignSelf: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    padding: 4,
+    flexDirection: 'row', alignSelf: 'center', alignItems: 'center', justifyContent: 'center',
+    width: 276, height: 40, marginTop: 18, backgroundColor: '#f5f5f5', borderRadius: 20, padding: 4,
   },
-  segmentItem: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-  },
-  segmentItemOn: { backgroundColor: colors.primary },
-  segmentText: {
-    fontFamily: type.cardTitle.fontFamily,
-    fontSize: 13,
-    color: colors.textInverse,
-  },
-  segmentTextOn: { color: colors.textInverse },
+  segmentItem: { height: 28, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: 16, backgroundColor: '#0088ff' },
+  segmentItemOn: { backgroundColor: '#261cc1', zIndex: 1 },
+  segmentText: { fontFamily: fontFor(600), fontSize: 13, color: '#ffffff' },
+  segmentTextOn: { color: '#ffffff' },
 
+  // Card white r24 p24 gap24 w354 at x19, 16 under the toggle; 1 px #e2e8f0.
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 24,
+    marginTop: 16, alignSelf: 'center', width: 354, backgroundColor: '#ffffff', borderRadius: 24, padding: 24, paddingBottom: 14,
+    borderWidth: 1, borderColor: '#e2e8f0',
   },
-  planName: {
-    fontFamily: type.cardTitle.fontFamily,
-    fontSize: 14,
-    color: colors.primarySoft,
-  },
-  priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 6 },
-  price: { fontFamily: type.display.fontFamily, fontSize: 38, color: colors.textPrimary },
-  period: {
-    fontFamily: type.body.fontFamily,
-    fontSize: 15,
-    color: colors.textSecondary,
-    marginBottom: 6,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.divider,
-    marginVertical: 20,
-  },
-  features: { gap: 14 },
+  planName: { fontFamily: fontFor(700), fontSize: 14, color: '#5f5af6', textTransform: 'uppercase' },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 4 },
+  price: { fontFamily: fontFor(700), fontSize: 32, color: '#1e1b4b' },
+  period: { fontFamily: fontFor(400), fontSize: 15, color: '#64748b' },
+  divider: { height: 1, backgroundColor: '#e2e8f0', marginVertical: 24 },
+  features: { gap: 12 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureText: {
-    flex: 1,
-    fontFamily: type.body.fontFamily,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  cta: {
-    marginTop: 24,
-    minHeight: 56,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  check: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#eeedff', alignItems: 'center', justifyContent: 'center' },
+  featureText: { flex: 1, fontFamily: fontFor(400), fontSize: 14, color: '#1e1b4b', textAlign: 'left' },
+  cta: { marginTop: 24, height: 48, borderRadius: 14, backgroundColor: '#261cc1', alignItems: 'center', justifyContent: 'center' },
   ctaDisabled: { opacity: 0.55 },
-  ctaLabel: {
-    fontFamily: type.subtitle.fontFamily,
-    fontSize: 16,
-    color: colors.textInverse,
-  },
-  notice: {
-    ...type.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: space.m,
-  },
+  ctaLabel: { fontFamily: fontFor(600), fontSize: 15, color: '#ffffff' },
+  notice: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 20, color: '#4c5671', textAlign: 'center', marginTop: 12 },
 });

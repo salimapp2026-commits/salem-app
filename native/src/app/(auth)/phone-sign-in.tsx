@@ -9,6 +9,7 @@
 //
 // The Supabase Phone provider must be configured in the dashboard. Without
 // that, requestPhoneOtp throws and we surface the friendly error.
+import { acceptPrivacy } from '@/lib/privacyConsent';
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,7 +20,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Link, useRouter } from '@/navigation/router';
+import { Link, useLocalSearchParams, useRouter } from '@/navigation/router';
 import { getLocales } from 'react-native-localize';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -54,6 +55,8 @@ const RESEND_SECONDS = 60;
 
 export default function PhoneSignIn() {
   const router = useRouter();
+  // From the sign-up screen, where the privacy tick is required: save it with the account.
+  const { agreed } = useLocalSearchParams<{ agreed?: string }>();
   const [stage, setStage] = useState<Stage>('request');
   const [country, setCountry] = useState<Country>(defaultCountry);
   const [phoneRaw, setPhoneRaw] = useState('');
@@ -116,6 +119,8 @@ export default function PhoneSignIn() {
     try {
       const res = await verifyPhoneOtp(phoneE164, code.trim());
       setUserId(res.user.id);
+      // If this fails, the app simply shows the policy once more after sign-in.
+      if (agreed === '1') await acceptPrivacy().catch(() => undefined);
       if (res.isFirstSignIn) {
         setStage('name');
       } else {

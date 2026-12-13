@@ -26,28 +26,43 @@ the database with row-level security, not only in the app.
   phone's location. The elder's phone then opens the dialer with the ambulance
   number 123 typed in, so one more tap calls for help (Salem never places the
   call itself). It opens even without internet.
-- **Fall detection** (Salem Band prototype, not in the beta app yet): fall
-  alerts from the Salem Band, with an "Are you okay?" step. See Status below.
+- **Fall detection** (Salem Band prototype, off by default): fall alerts from the
+  Salem Band, with an "Are you okay?" step. See Status below.
 - **Medicine reminders**: a push to the elder's phone at each dose time with
   **Taken / Not yet / Later**. Not yet and Later remind again, with at most 3
   reminders per dose.
   If a dose is still unconfirmed after the last reminder, the main caregiver
   gets one plain message, never an alarm. The elder and the main caregiver add
   and stop medicines in the app.
-- **Family linking by code**: a 4-digit code that works once, for 15 minutes,
-  typed on the other person's phone. There is no QR or camera step.
-- **Rafiq, daily check-in and chat**: Rafiq says good morning and good evening,
-  asks how the elder feels (three faces), reads its messages aloud, and answers
-  simple questions from the elder's real data through suggestion buttons. If
-  the elder answers "Not good", the family gets one message that day; the elder
-  can turn this off. Crisis words show help numbers and alert the family.
-- **Rafiq anomaly detection**: Rafiq learns each elder's own normal (a personal
+- **Family linking**: a 4-digit code that works once, for 15 minutes. Type it on the
+  other person's phone, or scan it as a QR code with the camera. The scanner reads the
+  code on the phone; no picture is kept or sent.
+- **Rafiq, daily check-in**: Rafiq says good morning and good evening, asks how the
+  elder feels, and reads its messages aloud. If the elder answers "Not good", the
+  family gets one message that day; the elder can turn this off. Crisis words show
+  help numbers and alert the family.
+- **Rafiq chat** (off until the person turns it on): the elder writes to Rafiq in
+  Arabic or English, asks about their own medicines and readings, and can send a
+  photo. Rafiq gives food ideas and food plans that take the health history into
+  account, and gives a careful first reading of a lab result or an X-ray that never
+  says "all clear" and always ends with the doctor. It adds a medicine or sends a
+  message to the family only after the elder presses Yes. A caregiver can ask Rafiq
+  about the elder if the elder allows it. There is no voice input.
+  The chat uses an outside AI model: see [Rafiq and AI](#rafiq-and-ai).
+- **Rafiq ML, anomaly detection**: Rafiq learns each elder's own normal (a personal
   baseline of median and MAD over past days) and flags what is unusual for
   *that person*. It uses an **Isolation Forest written from scratch** (100
   trees, 20 features) plus simple rules, in Python with numpy for training. The
   model is exported as JSON and scored by a TypeScript port on the server. Tests
-  require the two versions to give exactly the same results. Rafiq uses no
-  external AI service, LLM or pre-trained model.
+  require the two versions to give exactly the same results.
+- **Health history**: conditions, allergies, weight and height, filled in by the elder
+  or the main caregiver.
+- **Doctor directory**: doctors who choose to be listed, with their specialty and
+  clinic address.
+- **Salem Band over Bluetooth** (prototype): the app reads heart rate, steps, skin
+  temperature and the band's SOS button.
+- **Plans**: Free, Family and Family Plus, shown in Egyptian pounds in Egypt and in US
+  dollars elsewhere. Payments are not connected yet, so nothing is charged.
 - **Health Connect**: reads heart rate, blood oxygen, steps and sleep from
   Android Health Connect.
 - **Arabic and right-to-left**: Arabic text and right-to-left layout are built.
@@ -56,13 +71,31 @@ the database with row-level security, not only in the app.
 ## Privacy
 
 - Doctors never see location.
-- Caregivers never see the elder's chats with Rafiq. Chats stay on the elder's
-  phone; the family only learns the mood the elder taps.
+- Caregivers and doctors never see the elder's chats with Rafiq. Chats are saved in the
+  elder's account. The family learns the elder's mood and plans only if the elder
+  allows it, never their words. Safety is the exception: danger words, a painful fall,
+  chest pain or an injury photo alert the family.
 - Rafiq never diagnoses. It says something is unusual compared with the
   person's normal and suggests contacting the doctor. Salem is not a medical
   device.
 - Positions shared while the app is open are deleted after 30 days, except the
   most recent one.
+
+## Rafiq and AI
+
+Rafiq is two separate things:
+
+- **Rafiq ML** is our own code and our own trained model. It runs on Salem's server and
+  uses no outside AI.
+- **Rafiq chat** uses open models (DeepSeek, with GLM as the fallback) hosted by an
+  outside provider, **Fireworks AI in the USA**. When the chat is on, what the person
+  writes, the photos they send, and the medicines, readings and health history needed
+  to answer are sent there. Names in Salem's data are removed first, but anything
+  printed on a photo is sent as it is. Salem's own safety rules check every message and
+  reply: Rafiq never diagnoses and never gives a dose.
+
+The app's full privacy policy is in
+[`native/src/lib/privacyPolicy.ts`](native/src/lib/privacyPolicy.ts).
 
 ## Tech stack
 
@@ -73,6 +106,8 @@ the database with row-level security, not only in the app.
 | Backend | Supabase: PostgreSQL with row-level security, Edge Functions (Deno + TypeScript), pg_cron, pg_net |
 | Push | OneSignal + Firebase Cloud Messaging |
 | Rafiq ML | Python 3 + numpy (training); TypeScript (scoring in production) |
+| Rafiq chat | DeepSeek and GLM through the Fireworks AI API, with our own safety layer (TypeScript) |
+| Camera | react-native-camera-kit + ML Kit (pairing QR codes) |
 | Health data | Android Health Connect |
 | Salem Band | ESP32 (Arduino C++): MAX30102 (heart rate, SpO₂), MAX30205 (skin temperature), MPU6050 (motion, falls), NEO-6M GPS, BLE |
 | Band case | OpenSCAD (STL files included) |
@@ -83,7 +118,7 @@ the database with row-level security, not only in the app.
 ```
 native/               the Android app (React Native + Kotlin)
 supabase/migrations/  the database: tables, row-level security, functions, cron jobs
-supabase/functions/   Edge Functions: notify-fanout, band-ingest, rafiq-score, trend-watch
+supabase/functions/   Edge Functions: notifications, band data, Rafiq ML, Rafiq chat, check-ins, trends
 ml/                   Rafiq training code (Python + numpy) and reports
 band/firmware/        Salem Band firmware (ESP32) and one test sketch per sensor
 band/case/            band case in OpenSCAD, with STL files
@@ -97,14 +132,16 @@ Preparing a beta with families in Egypt. **Android only.**
 
 The band firmware runs on real hardware: heart rate, skin temperature, motion
 and fall detection, GPS and the SOS button all work, and the band sends its data
-and SOS alerts to a phone over Bluetooth (tested with nRF Connect, 2 Dec 2026).
-Pairing with the Salem app is in progress.
+and SOS alerts to a phone over Bluetooth. The app can now connect to it.
+
+The code here is **0.9.19** (December 2026), with the new screen design. It is newer
+than the APK below.
 
 ## Download the APK
 
 **[Download Salem for Android (APK)](https://github.com/salimapp2026-commits/salem-app/releases/latest/download/Salem.apk)**
 
-This link always gets the newest version (now **0.9.3-beta**). Every version,
+This link always gets the newest published version (now **0.9.3-beta**). Every version,
 with its SHA-256 checksum and install steps, is on the
 [Releases](https://github.com/salimapp2026-commits/salem-app/releases) page.
 

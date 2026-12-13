@@ -16,6 +16,7 @@ Board won't upload? Hold the **BOOT** button while "Connecting…" appears.
 |---|---|
 | `tests/01_blink` … `tests/09_battery` | One small sketch per part. Run them in order while you build the breadboard. |
 | `salem_band/` | The full band firmware: BLE protocol v1, vitals, temperature, falls, SOS, GPS, motor, battery. |
+| `salem_band_app/` | Firmware 0.1.1, the one the Salem app connects to today (JSON over BLE). Unlike the rest, it needs the *SparkFun MAX3010x* library. |
 
 Each test folder already holds copies of the driver files it needs, so you can open any one on its own.
 

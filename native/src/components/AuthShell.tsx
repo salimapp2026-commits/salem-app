@@ -1,7 +1,8 @@
-// Auth chrome, built to match the Salem visual-identity mockup exactly:
-// full-bleed indigo field, each input introduced by a filled white icon badge
-// plus a lowercase label, white pill inputs, a white pill CTA, and the smile
-// mark centred underneath.
+// Auth chrome, laid out to the Figma "Create an account" frame (Dec 2026):
+// indigo field, wordmark, a centred white heading and subtitle, white 8-radius
+// fields with a #e0e0e0 border, a black Continue button, and a grey fine-print
+// line. Fields are 48 high (the frame's 40, raised for elders' fingers); each
+// keeps a small white label because our form has more than one field.
 //
 // Auth logic stays in the screens; this module only owns presentation.
 import { ReactNode } from 'react';
@@ -17,9 +18,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@react-native-vector-icons/ionicons';
+import type { Ionicons } from '@react-native-vector-icons/ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, type } from '@/theme/tokens';
+import { colors, fontFor } from '@/theme/tokens';
 
 // Screen background — the indigo used on the identity's app screens, which is
 // the app-wide primary so auth and the rest of the app stay in step.
@@ -58,9 +59,20 @@ export function AuthScreen({
   );
 }
 
-// Filled white icon badge + lowercase label, above a white pill input.
+// "Create an account" / "Enter your email to sign up for this app".
+export function AuthHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <View style={styles.heading}>
+      <Text style={styles.headingTitle} accessibilityRole="header">{title}</Text>
+      {subtitle ? <Text style={styles.headingSub}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+
+// Small white label above a white 8-radius field. `icon` is kept for callers
+// but no longer drawn (the December frame has no icon badges).
 export function AuthField({
-  icon,
+  icon: _icon,
   label,
   ...inputProps
 }: React.ComponentProps<typeof TextInput> & {
@@ -69,23 +81,18 @@ export function AuthField({
 }) {
   return (
     <View style={styles.field}>
-      <View style={styles.labelRow}>
-        <View style={styles.iconBadge}>
-          <Ionicons name={icon} size={17} color={AUTH_BG} />
-        </View>
-        <Text style={styles.label}>{label}</Text>
-      </View>
+      <Text style={styles.label}>{label}</Text>
       <TextInput
         {...inputProps}
         style={styles.input}
-        placeholderTextColor="#a9a9b8"
+        placeholderTextColor={colors.authPlaceholder}
         textAlign="left"
       />
     </View>
   );
 }
 
-// White pill CTA with indigo label.
+// Black 8-radius Continue button with a white label.
 export function AuthButton({
   label,
   onPress,
@@ -110,7 +117,7 @@ export function AuthButton({
       accessibilityState={{ disabled: !!blocked }}
     >
       {loading ? (
-        <ActivityIndicator color={AUTH_BG} />
+        <ActivityIndicator color={colors.textInverse} />
       ) : (
         <Text style={styles.ctaLabel}>{label}</Text>
       )}
@@ -133,85 +140,62 @@ export function AuthLink({
   );
 }
 
-// The smile mark that closes the screen in the mockup.
+// The smile mark under the form. The December frame has none, so it draws
+// nothing; kept so the screens that place it need no change.
 export function AuthSmile() {
-  return (
-    <Image
-      source={require('@/assets/brand/smile-white.png')}
-      resizeMode="contain"
-      style={styles.smile}
-      accessible={false}
-    />
-  );
+  return null;
+}
+
+// Grey fine print under the buttons ("By clicking continue, you agree …").
+export function AuthFinePrint({ children }: { children: ReactNode }) {
+  return <Text style={styles.fine}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AUTH_BG },
   flex: { flex: 1 },
-  wordmark: { width: 200, height: 72, alignSelf: 'center', marginBottom: 28 },
+  // Wordmark 229×83 near the top, content column 327 wide.
+  wordmark: { width: 229, height: 83, alignSelf: 'center', marginBottom: 40 },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: 26,
+    paddingHorizontal: 24,
     paddingTop: 44,
     paddingBottom: 28,
+    width: '100%',
+    maxWidth: 375,
+    alignSelf: 'center',
   },
-  field: { marginBottom: 26 },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
-    paddingLeft: 2,
-  },
-  iconBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    ...type.subtitle,
-    fontSize: 21,
-    lineHeight: 28,
-    color: '#ffffff',
-    fontWeight: '700',
-  },
+  heading: { alignItems: 'center', gap: 2, marginBottom: 24 },
+  headingTitle: { fontFamily: fontFor(600), fontSize: 16, lineHeight: 24, color: colors.textInverse, textAlign: 'center' },
+  headingSub: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 21, color: colors.textInverse, textAlign: 'center' },
+  field: { marginBottom: 16, gap: 6 },
+  label: { fontFamily: fontFor(600), fontSize: 14, lineHeight: 20, color: colors.textInverse },
   input: {
-    minHeight: 62,
-    backgroundColor: '#ffffff',
-    borderRadius: 31,
-    paddingHorizontal: 24,
-    ...type.body,
-    fontSize: 17,
-    color: '#1a1a2e',
+    minHeight: 48,
+    backgroundColor: colors.surface,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    fontFamily: fontFor(400),
+    fontSize: 16,
+    color: colors.textPrimary,
   },
   cta: {
-    minHeight: 66,
-    borderRadius: 33,
-    backgroundColor: '#ffffff',
+    minHeight: 48,
+    borderRadius: 8,
+    backgroundColor: colors.authButton,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     alignSelf: 'stretch',
-    marginTop: 16,
+    marginTop: 8,
   },
-  ctaPressed: { transform: [{ scale: 0.985 }], opacity: 0.92 },
-  ctaDisabled: { opacity: 0.55 },
-  ctaLabel: {
-    ...type.subtitle,
-    fontSize: 21,
-    color: AUTH_BG,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
+  ctaPressed: { opacity: 0.88 },
+  ctaDisabled: { opacity: 0.5 },
+  ctaLabel: { fontFamily: fontFor(500), fontSize: 16, lineHeight: 22, color: colors.textInverse, textAlign: 'center' },
   link: { alignSelf: 'center', paddingVertical: 12 },
-  linkText: { ...type.body, color: '#ffffff', textAlign: 'center' },
-  smile: {
-    width: 48,
-    height: 31,
-    alignSelf: 'center',
-    marginTop: 26,
-  },
+  linkText: { fontFamily: fontFor(400), fontSize: 15, color: colors.textInverse, textAlign: 'center' },
+  fine: { fontFamily: fontFor(400), fontSize: 12, lineHeight: 18, color: colors.authFine, textAlign: 'center', marginTop: 16 },
 });

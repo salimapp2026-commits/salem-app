@@ -2,8 +2,9 @@
 // expo-image-picker). Supabase storage uploads from React Native need the raw
 // bytes — a fetch(uri).blob() of a local file uploads empty on some devices —
 // so readFileBytes() reads the file with react-native-fs and decodes it.
-import { launchImageLibrary } from 'react-native-image-picker';
+import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import RNFS from 'react-native-fs';
+import { askCamera } from '@/lib/cameraPermission';
 
 export type PickedImage = { uri: string; mimeType: string; fileName: string };
 
@@ -26,6 +27,25 @@ export async function pickImages(opts: { multiple?: boolean } = {}): Promise<Pic
     }));
 }
 
+/** One photo from the camera (the phone's own camera app) or the library, resized to a JPEG
+ *  small enough for Rafiq (≤ 3 MB). The app declares CAMERA (the QR scanner), so Android needs
+ *  the permission before the camera app opens: refused → 'denied'. */
+export async function takeOrPickPhoto(source: 'camera' | 'library'): Promise<PickedImage | 'cancel' | 'error' | 'denied'> {
+  if (source === 'camera' && !(await askCamera())) return 'denied';
+  const opts = { mediaType: 'photo' as const, quality: 0.7 as const, maxWidth: 1600, maxHeight: 1600, saveToPhotos: false, includeBase64: false };
+  try {
+    const res = source === 'camera' ? await launchCamera(opts) : await launchImageLibrary({ ...opts, selectionLimit: 1 });
+    if (res.didCancel) return 'cancel';
+    const a = res.assets?.[0];
+    if (res.errorCode || !a?.uri) return 'error';
+    // The picker re-encodes resized photos as JPEG; anything else (a PNG screenshot it
+    // didn't resize) is labelled as what it is, and the chat says it can't be sent.
+    return { uri: a.uri, mimeType: a.type ?? 'image/jpeg', fileName: a.fileName ?? `photo-${Date.now()}.jpg` };
+  } catch {
+    return 'error';
+  }
+}
+
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const LOOKUP = new Uint8Array(256);
 for (let i = 0; i < B64.length; i++) LOOKUP[B64.charCodeAt(i)] = i;
@@ -44,6 +64,12 @@ export function base64ToBytes(b64: string): Uint8Array {
     if (i + 3 < clean.length) out[o++] = ((c & 3) << 6) | d;
   }
   return out.subarray(0, o);
+}
+
+/** The file as base64 (Rafiq photos from caregivers go in the request, not to storage). */
+export async function readFileBase64(uri: string): Promise<string> {
+  const path = uri.startsWith('file://') ? decodeURIComponent(uri.slice(7)) : uri;
+  return RNFS.readFile(path, 'base64');
 }
 
 /** The file's bytes, ready for supabase.storage.upload(). */

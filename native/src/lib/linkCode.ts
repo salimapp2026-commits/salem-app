@@ -50,3 +50,19 @@ export function remaining(expiresAt: string | undefined, nowMs: number): string 
   if (s <= 0) return null;
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
+
+// ── The pairing QR (founder, 2026-12-11: camera scanning approved) ──────────
+// The share screen shows the 4-digit code as a QR too; the scanner reads only this exact
+// shape, so another QR (a menu, a website) is ignored without asking the server and never
+// uses up one of the 5 tries.
+const QR_PREFIX = 'SALEM-PAIR:';
+
+export function pairQr(code: string): string {
+  return QR_PREFIX + cleanCode(code);
+}
+
+/** The 4 digits from a scanned Salem pairing QR, or null for anything else. */
+export function parsePairQr(raw: string | null | undefined): string | null {
+  const m = /^SALEM-PAIR:(\d{4})$/.exec((raw ?? '').trim());
+  return m ? m[1] : null;
+}

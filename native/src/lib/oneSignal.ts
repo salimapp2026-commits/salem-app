@@ -34,7 +34,8 @@ export type PushOpenData = {
   source_id?: string;
   location_url?: string;
   event_id?: number | string;      // medicine reminders (step32e)
-  kind?: string;                   // Rafiq pushes (step32j): 'checkin' | 'low_mood'
+  kind?: string;                   // Rafiq pushes (step32j): 'checkin' | 'low_mood'; 'meal' (step35c)
+  meal?: string;                   // a meal reminder's meal (step35c)
 };
 
 let initialized = false;
@@ -97,6 +98,17 @@ export async function requestPushPermission(userId: string): Promise<void> {
     await saveSubscription(await sub.getIdAsync(), await sub.getTokenAsync());
   } catch (e) {
     quiet('push permission flow failed', e);
+  }
+}
+
+/** Whether this phone lets Salem show notifications (null when push isn't set up here). */
+export async function pushPermission(): Promise<boolean | null> {
+  if (!(await initOneSignal())) return null;
+  try {
+    return await OneSignal.Notifications.getPermissionAsync();
+  } catch (e) {
+    quiet('push permission check failed', e);
+    return null;
   }
 }
 

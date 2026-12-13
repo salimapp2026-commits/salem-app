@@ -37,10 +37,12 @@ export function NotificationDetail({ notification, onClose }: Props) {
   });
 
   const acknowledge = useMutation({
-    mutationFn: async (alertId: string) => {
+    // An SOS is acknowledged ("I'm on it"), never resolved from here, as on the Alerts
+    // screens: one tap must not close it for the whole circle. Health alerts keep resolving.
+    mutationFn: async ({ alertId, resolve }: { alertId: string; resolve: boolean }) => {
       const { error } = await supabase.rpc('acknowledge_health_alert', {
         p_alert_id: alertId,
-        p_resolved: true,
+        p_resolved: resolve,
       });
       if (error) throw error;
     },
@@ -81,13 +83,13 @@ export function NotificationDetail({ notification, onClose }: Props) {
                   </Pressable>
                 ) : null}
 
-                {notification.source_kind === 'health_alert' && notification.source_id ? (
+                {(notification.source_kind === 'health_alert' || notification.source_kind === 'sos') && notification.source_id ? (
                   <Pressable
                     style={[styles.btn, styles.btnPrimary]}
                     onPress={() =>
                       !acknowledge.isPending &&
                       notification.source_id &&
-                      acknowledge.mutate(notification.source_id)
+                      acknowledge.mutate({ alertId: notification.source_id, resolve: notification.source_kind !== 'sos' })
                     }
                   >
                     {acknowledge.isPending ? (

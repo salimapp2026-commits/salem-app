@@ -22,9 +22,10 @@ import { AlarmClockPlusIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { currentPosition } from '@/lib/currentPosition';
 import { AMBULANCE_NUMBER, DIAL_AFTER_MAX_MS, ambulanceDialUrl, settledOrAfter } from '@/lib/emergency';
-import { tf } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
+import { Feather } from '@react-native-vector-icons/feather';
 import { useAuthStore } from '@/stores/authStore';
-import { colors, radius, shadow, space, statType, textStyle, touch, type } from '@/theme/tokens';
+import { colors, fontFor, radius, shadow, space, statType, textStyle, touch, type } from '@/theme/tokens';
 
 export function SosButton({ variant = 'fab' }: { variant?: 'fab' | 'pill' }) {
   const [open, setOpen] = useState(false);
@@ -113,41 +114,67 @@ export function SosButton({ variant = 'fab' }: { variant?: 'fab' | 'pill' }) {
         onRequestClose={() => !busy && !done && close()}
       >
         <View style={styles.backdrop}>
-          <View style={styles.sheet}>
+          {/* Figma "SOS confirmation dialog" (Dec 2026): rose card centred on a 50 % scrim. */}
+          <View style={styles.dialog}>
+            {!done ? (
+              <Pressable
+                onPress={() => !busy && close()}
+                style={styles.closeBtn}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('sos.close')}
+              >
+                <Feather name="x" size={24} color={colors.ink} />
+              </Pressable>
+            ) : null}
+            {/* "Warning and message": icon, then title and text, 16 apart. */}
+            <View style={styles.warnAndMessage}>
+              <View style={styles.warnIcon}>
+                <Feather name={done ? 'check' : 'alert-triangle'} size={26} color={colors.danger} />
+              </View>
+              {!done ? (
+                <View style={styles.message}>
+                  <Text style={styles.title}>{t('sos.confirmTitle')}</Text>
+                  <Text style={styles.body}>{t('sos.confirmBody')}</Text>
+                  {isElder ? (
+                    <Text style={styles.hint}>{tf('sos.ambulanceHint', { n: AMBULANCE_NUMBER })}</Text>
+                  ) : null}
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+                </View>
+              ) : (
+                <View style={styles.message}>
+                  <Text style={styles.title}>{t('sos.sentTitle')}</Text>
+                  <Text style={styles.body}>{t('sos.sentBody')}</Text>
+                </View>
+              )}
+            </View>
             {!done ? (
               <>
-                <Text style={styles.title}>Send an emergency alert?</Text>
-                <Text style={styles.body}>
-                  Everyone in the care circle will be notified immediately.
-                </Text>
-                {isElder ? (
-                  <Text style={styles.body}>{tf('sos.ambulanceHint', { n: AMBULANCE_NUMBER })}</Text>
-                ) : null}
-                {error ? <Text style={styles.error}>{error}</Text> : null}
-                <View style={styles.row}>
+                <View style={styles.actions}>
                   <Pressable
-                    onPress={() => !busy && close()}
-                    style={[styles.action, styles.cancel]}
+                    onPress={fire}
+                    disabled={busy}
+                    hitSlop={6}
+                    style={({ pressed }) => [styles.action, styles.confirm, pressed && { opacity: 0.9 }]}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.cancelLabel}>Cancel</Text>
-                  </Pressable>
-                  <Pressable onPress={fire} disabled={busy} style={[styles.action, styles.confirm]}>
                     {busy ? (
                       <ActivityIndicator color={colors.textInverse} />
                     ) : (
-                      <Text style={styles.confirmLabel}>Confirm emergency</Text>
+                      <Text style={styles.confirmLabel}>{t('sos.confirmSend')}</Text>
                     )}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => !busy && close()}
+                    hitSlop={6}
+                    style={({ pressed }) => [styles.action, styles.cancel, pressed && { opacity: 0.9 }]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.cancelLabel}>{t('sos.cancel')}</Text>
                   </Pressable>
                 </View>
               </>
-            ) : (
-              <>
-                <Text style={styles.title}>Alert sent</Text>
-                <Text style={styles.body}>
-                  Your family has been notified. Help is on the way.
-                </Text>
-              </>
-            )}
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -183,29 +210,63 @@ const styles = StyleSheet.create({
   pillLabel: { ...textStyle(statType.sos), color: colors.textInverse },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'flex-end',
+    backgroundColor: colors.scrim,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space.l,
   },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    padding: space.xl,
+  // 345 wide, 24 padding, 24 gap, radius 24, shadow 0 12 32 #0a061c @ 22 %.
+  dialog: {
+    width: '100%',
+    maxWidth: 345,
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.dialog,
+    padding: space.l,
     gap: space.l,
+    alignItems: 'center',
+    shadowColor: '#0a061c',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.22,
+    shadowRadius: 32,
+    elevation: 12,
   },
-  title: { ...type.title, color: colors.textPrimary, textAlign: 'left' },
-  body: { ...type.bodyLarge, color: colors.textSecondary, textAlign: 'left' },
-  row: { flexDirection: 'row', gap: space.m, marginTop: space.m },
-  action: {
-    flex: 1,
-    minHeight: touch.elderMin,
-    borderRadius: radius.xl,
+  closeBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.dangerMute,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  warnIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.dangerTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cancel: { backgroundColor: colors.surfaceMuted },
-  cancelLabel: { ...type.subtitle, color: colors.textPrimary },
-  confirm: { backgroundColor: colors.alertCritical },
-  confirmLabel: { ...type.subtitle, color: colors.textInverse },
-  error: { ...type.body, color: colors.alertCritical, textAlign: 'left' },
+  warnAndMessage: { alignSelf: 'stretch', gap: 16, alignItems: 'center' },
+  message: { alignSelf: 'stretch', gap: space.s, alignItems: 'center' },
+  title: { fontFamily: fontFor(700), fontSize: 24, lineHeight: 30, letterSpacing: -0.45, color: colors.dangerInk, textAlign: 'center' },
+  body: { fontFamily: fontFor(400), fontSize: 18, lineHeight: 25, color: colors.dialogInk, textAlign: 'center', maxWidth: 260 },
+  hint: { fontFamily: fontFor(400), fontSize: 15, lineHeight: 21, color: colors.dialogInk, textAlign: 'center' },
+  actions: { alignSelf: 'stretch', gap: 12 },
+  // Measured on the frame: confirm 60 high, cancel 56, radius 12 (touch area ≥ 64 with hitSlop).
+  action: {
+    minHeight: 56,
+    borderRadius: radius.noticeButton,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.m,
+  },
+  confirm: { backgroundColor: colors.danger, minHeight: 60 },
+  confirmLabel: { fontFamily: fontFor(600), fontSize: 18, lineHeight: 24, color: colors.textInverse, textAlign: 'center' },
+  cancel: { backgroundColor: colors.periwinkle, borderWidth: 1, borderColor: colors.inkMuted },
+  cancelLabel: { fontFamily: fontFor(600), fontSize: 18, lineHeight: 24, color: colors.navyInk, textAlign: 'center' },
+  error: { fontFamily: fontFor(400), fontSize: 15, color: colors.danger, textAlign: 'center' },
 });

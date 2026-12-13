@@ -7,7 +7,7 @@ const maybeSingle = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    auth: { getSession: () => getSession() },
+    auth: { getSession: () => getSession(), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }), signOut: async () => ({}) },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => maybeSingle() }) }) }),
   },
 }));
@@ -17,6 +17,15 @@ vi.mock('@/lib/oneSignal', () => ({
   requestPushPermission: vi.fn(),
 }));
 vi.mock('@/lib/shareLocation', () => ({ resetShareLocation: vi.fn() }));
+const store = new Map<string, string>();
+// authStore resolves it from native/node_modules, so mock that copy.
+vi.mock('../native/node_modules/@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: async (k: string) => store.get(k) ?? null,
+    setItem: async (k: string, v: string) => { store.set(k, v); },
+    removeItem: async (k: string) => { store.delete(k); },
+  },
+}));
 
 import { useAuthStore } from '../native/src/stores/authStore';
 
@@ -76,5 +85,39 @@ describe('refreshRole', () => {
     const s = await readRole();
     expect(getSession).toHaveBeenCalledTimes(1);
     expect(s.roleReadFailed).toBe(false);
+  });
+});
+
+describe('the role this phone already knows (fast start, 2026-12-08)', () => {
+  beforeEach(() => store.clear());
+
+  it('a successful read is remembered; the next start opens on it before the server answers', async () => {
+    getSession.mockResolvedValue(hasSession);
+    maybeSingle.mockResolvedValue(familyRow);
+    await readRole();
+    expect(store.get('salem_role:u1')).toBe('family');
+
+    useAuthStore.setState({ user: null, role: null, roleChosen: false, roleLoaded: true, bootstrapping: true });
+    maybeSingle.mockReset();
+    maybeSingle.mockReturnValue(new Promise(() => {}));   // the server never answers
+    await useAuthStore.getState().bootstrap();
+    const s = useAuthStore.getState();
+    expect(s.roleLoaded).toBe(true);
+    expect(s.role).toBe('family');
+    expect(s.roleChosen).toBe(true);
+  });
+
+  it('a missing row is never remembered as "no role"', async () => {
+    getSession.mockResolvedValue(hasSession);
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    await readRole();
+    expect(store.has('salem_role:u1')).toBe(false);
+  });
+
+  it('signing out forgets it', async () => {
+    store.set('salem_role:u1', 'elder');
+    useAuthStore.setState({ user: USER });
+    await useAuthStore.getState().signOut();
+    expect(store.has('salem_role:u1')).toBe(false);
   });
 });

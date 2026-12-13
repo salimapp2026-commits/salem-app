@@ -14,11 +14,13 @@ import { queryClient } from '@/lib/queryClient';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { FallCheckOverlay } from '@/components/band/FallCheckOverlay';
+import { BleFallOverlay } from '@/components/band/BleFallOverlay';
 import { isAuthLink } from '@/lib/authLink';
 import { initOneSignal, onPushOpened, type PushOpenData } from '@/lib/oneSignal';
 import { pushAction } from '@/lib/pushAction';
 import { supabase } from '@/lib/supabase';
 import { useForegroundTasks } from '@/lib/foreground';
+import { useBandBle } from '@/lib/useBandBle';
 import { PREVIEW_ENABLED } from '@/app/dev/preview';
 import NotPorted from '@/navigation/NotPorted';
 import { flushPendingNavigation, navigationRef, router, setPortedRoutes } from '@/navigation/router';
@@ -46,6 +48,9 @@ function handlePush(data: PushOpenData, actionId: string | null) {
   const a = pushAction(data, actionId);
   if (a.kind === 'open_alerts') return openAlertsForRole();
   if (a.kind === 'open_rafiq') return router.push('/rafiq-chat');
+  if (a.kind === 'open_recipe') return router.push({ pathname: '/rafiq-chat', params: { ask: a.ask, at: String(Date.now()) } });
+  if (a.kind === 'open_reminders') return router.push('/(elder)/reminders');
+  if (a.kind === 'open_messages') return router.push('/messages');
   const answer = a.kind === 'dose_done'
     ? supabase.rpc('reminder_event_respond', { p_event_id: a.eventId, p_status: 'done', p_notes: null })
     : a.kind === 'dose_snooze'
@@ -75,6 +80,7 @@ export default function App() {
   const [entranceDone, setEntranceDone] = useState(false);
   const [navReady, setNavReady] = useState(false);
   useForegroundTasks();
+  useBandBle();
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -125,6 +131,7 @@ export default function App() {
         </NavigationContainer>
         {/* Elders only: "Are you OK?" when the band reports a fall. */}
         <FallCheckOverlay />
+        <BleFallOverlay />
         {!entranceDone ? <AnimatedSplash onDone={() => setEntranceDone(true)} /> : null}
       </QueryClientProvider>
     </SafeAreaProvider>

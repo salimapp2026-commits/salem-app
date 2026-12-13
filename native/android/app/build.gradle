@@ -84,8 +84,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // One APK for the whole beta (founder, 2026-10-30). Raise versionCode for
         // any emergency APK so it installs over this one.
-        versionCode 6
-        versionName "0.9.3-beta"
+        versionCode 27
+        versionName "0.9.19-design"
         // Emulator test builds may write sample readings into Health Connect; the family APK
         // may not (the placeholders become INTERNET, already declared).
         def testTools = project.hasProperty('salemEmulatorOnly')
@@ -139,6 +139,15 @@ gradle.taskGraph.whenReady { graph ->
     def releasing = graph.allTasks.any { it.name in ['assembleRelease', 'bundleRelease', 'packageRelease'] }
     if (releasing && !project.hasProperty('SALEM_RELEASE_STORE_FILE') && !project.hasProperty('salemEmulatorOnly')) {
         throw new GradleException('Release signing is not set up: add the SALEM_RELEASE_* lines to ~/.gradle/gradle.properties (see app/build.gradle).')
+    }
+}
+
+// The QR scanner (react-native-camera-kit) uses ML Kit barcode scanning. Its bundled model adds
+// ~5 MB to the APK; the unbundled variant (same API) gets the model from Google Play services
+// instead (downloaded at install — see com.google.mlkit.vision.DEPENDENCIES in the manifest).
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        substitute module('com.google.mlkit:barcode-scanning') using module('com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1')
     }
 }
 

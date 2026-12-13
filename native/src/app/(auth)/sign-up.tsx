@@ -4,20 +4,26 @@
 // emails a confirmation link, and once it's opened the person signs in with that
 // password. The display name rides along in user metadata so handle_new_user can
 // seed the profile. A phone number still goes to the SMS code screen (no password).
+//
+// Figma "Create an account" (187:1758) is the first step: wordmark, one email field,
+// black Continue, "or", Continue with Google / Apple, and the terms line. Continue then
+// asks for what an account still needs (name, password twice, the privacy tick).
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from '@/navigation/router';
 import {
   AuthButton,
   AuthField,
+  AuthHeading,
   AuthLink,
   AuthScreen,
   AuthSmile,
 } from '@/components/AuthShell';
-import { authErrorKey, normalizePhone, signUpWithEmail } from '@/lib/auth';
+import { authErrorKey, normalizePhone, ProviderOffError, signInWithProvider, signUpWithEmail } from '@/lib/auth';
+import { GoogleLogo } from '@/components/icons';
 import { newPasswordProblem } from '@/lib/passwordRules';
 import { t } from '@/lib/i18n';
-import { type } from '@/theme/tokens';
+import { colors, fontFor, type } from '@/theme/tokens';
 
 // One field accepts either form, so we route on content: anything containing
 // "@" is treated as an email (password sign-up), anything else as a phone number
@@ -35,10 +41,42 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // Required: the privacy policy (src/lib/privacyPolicy.ts). Saved with the account.
+  const [agreed, setAgreed] = useState(false);
+  // 'start' = the Figma frame; 'details' = name, password and the privacy tick.
+  const [step, setStep] = useState<'start' | 'details'>('start');
+  const [oauthBusy, setOauthBusy] = useState<'google' | 'apple' | null>(null);
 
   // A phone number signs up with an SMS code, so the password fields only show
   // until the field clearly holds a phone number.
   const isPhone = contact.trim() !== '' && !looksLikeEmail(contact.trim());
+
+  const toDetails = () => {
+    setError(null);
+    const value = contact.trim();
+    if (!value) {
+      setError(t('auth.enterContact'));
+      return;
+    }
+    if (looksLikeEmail(value) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setError(t('auth.badEmail'));
+      return;
+    }
+    setStep('details');
+  };
+
+  const withProvider = async (provider: 'google' | 'apple') => {
+    if (oauthBusy) return;
+    setError(null);
+    setOauthBusy(provider);
+    try {
+      await signInWithProvider(provider);
+    } catch (e) {
+      setError(e instanceof ProviderOffError ? t(provider === 'google' ? 'auth.googleOff' : 'auth.appleOff') : t(authErrorKey(e)));
+    } finally {
+      setOauthBusy(null);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -67,7 +105,7 @@ export default function SignUp() {
         const e164 = normalizePhone(value, '+20');
         router.push({
           pathname: '/(auth)/phone-sign-in',
-          params: { phone: e164, name: name.trim() },
+          params: { phone: e164, name: name.trim(), agreed: '1' },
         });
       }
     } catch (e) {
@@ -101,8 +139,78 @@ export default function SignUp() {
     );
   }
 
+  if (step === 'start') {
+    return (
+      <AuthScreen showWordmark={false}>
+        <Image
+          source={require('@/assets/brand/wordmark-white.png')}
+          style={styles.wordmark}
+          resizeMode="contain"
+          accessibilityLabel="Salem"
+        />
+        <View style={styles.content}>
+          <View style={styles.copy}>
+            <Text style={styles.copyTitle} accessibilityRole="header">{t('auth.createTitle')}</Text>
+            <Text style={styles.copySub}>{t('auth.createSubEmail')}</Text>
+          </View>
+          <View style={styles.inputButton}>
+            <TextInput
+              value={contact}
+              onChangeText={(v) => { setContact(v); setError(null); }}
+              placeholder="email@domain.com"
+              placeholderTextColor={colors.authPlaceholder}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              onSubmitEditing={toDetails}
+              style={styles.field}
+              accessibilityLabel={t('auth.contactLabel')}
+            />
+            <Pressable onPress={toDetails} hitSlop={4} style={({ pressed }) => [styles.black, pressed && styles.pressed]}
+              accessibilityRole="button">
+              <Text style={styles.blackText}>{t('common.continue')}</Text>
+            </Pressable>
+          </View>
+          {error ? <Text style={styles.startError} accessibilityLiveRegion="polite">{error}</Text> : null}
+          <View style={styles.divider}>
+            <View style={styles.rule} />
+            <Text style={styles.or}>{t('auth.or')}</Text>
+            <View style={styles.rule} />
+          </View>
+          <View style={styles.socials}>
+            <Pressable onPress={() => withProvider('google')} hitSlop={4} style={({ pressed }) => [styles.social, pressed && styles.pressed]}
+              accessibilityRole="button" accessibilityLabel={t('auth.withGoogle')}>
+              {oauthBusy === 'google' ? <ActivityIndicator color="#000000" /> : <GoogleLogo size={20} />}
+              <Text style={styles.socialText}>{t('auth.withGoogle')}</Text>
+            </Pressable>
+            <Pressable onPress={() => withProvider('apple')} hitSlop={4} style={({ pressed }) => [styles.social, pressed && styles.pressed]}
+              accessibilityRole="button" accessibilityLabel={t('auth.withApple')}>
+              {oauthBusy === 'apple' ? <ActivityIndicator color="#000000" /> : (
+                <Image source={require('@/assets/brand/apple-logo.png')} style={styles.appleLogo} resizeMode="contain" />
+              )}
+              <Text style={styles.socialText}>{t('auth.withApple')}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.terms}>
+            {t('auth.termsLead')}
+            <Text style={styles.termsLink} onPress={() => router.push('/legal/terms')} accessibilityRole="link">{t('auth.terms')}</Text>
+            {t('auth.termsAnd')}
+            <Text style={styles.termsLink} onPress={() => router.push('/legal/privacy')} accessibilityRole="link">{t('auth.privacy')}</Text>
+          </Text>
+        </View>
+        <View style={styles.spacer} />
+        {/* Not in the frame, kept: the way back to sign in. */}
+        <AuthLink
+          label="already have an account? sign in"
+          onPress={() => router.replace('/(auth)/sign-in')}
+        />
+      </AuthScreen>
+    );
+  }
+
   return (
     <AuthScreen>
+      <AuthHeading title={t('auth.createTitle')} subtitle={contact.trim()} />
       <AuthField
         icon="person"
         label="full name"
@@ -110,16 +218,6 @@ export default function SignUp() {
         value={name}
         onChangeText={setName}
         autoCapitalize="words"
-      />
-      <AuthField
-        icon="mail"
-        label="email or phone number"
-        placeholder="enter your email or phone number"
-        value={contact}
-        onChangeText={setContact}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
       />
       {isPhone ? null : (
         <>
@@ -146,18 +244,37 @@ export default function SignUp() {
         </>
       )}
 
+      <View style={styles.agreeRow}>
+        <Pressable
+          onPress={() => setAgreed((a) => !a)}
+          hitSlop={8}
+          style={styles.agreeTap}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: agreed }}
+          aria-checked={agreed}
+          accessibilityLabel="I agree to Salem's privacy policy"
+        >
+          <View style={[styles.box, agreed && styles.boxOn]}>{agreed ? <Text style={styles.tick}>✓</Text> : null}</View>
+          <Text style={styles.agreeText}>I agree to Salem's privacy policy · موافق على سياسة الخصوصية</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/legal/privacy')} hitSlop={8} accessibilityRole="link">
+          <Text style={styles.readLink}>read it · اقراها</Text>
+        </Pressable>
+      </View>
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <AuthButton
-        label="create account"
+        label={t('auth.createButton')}
         onPress={submit}
         loading={busy}
-        disabled={!name.trim() || !contact.trim() || (!isPhone && (!password || !confirm))}
+        disabled={!agreed || !name.trim() || !contact.trim() || (!isPhone && (!password || !confirm))}
       />
 
       <AuthSmile />
 
       <View style={styles.spacer} />
+      <AuthLink label={t('auth.differentContact')} onPress={() => { setError(null); setStep('start'); }} />
       <AuthLink
         label="already have an account? sign in"
         onPress={() => router.replace('/(auth)/sign-in')}
@@ -167,6 +284,35 @@ export default function SignUp() {
 }
 
 const styles = StyleSheet.create({
+  // Figma 187:1758 (393 wide): wordmark 229 × 83 at (75, 93); the 327-wide column
+  // starts at y 235 (the frame centres it); 24 between groups; 40-high field and buttons.
+  // AuthScreen already pads 24 at the sides and 44 at the top, under the 54 safe area.
+  wordmark: { width: 229, height: 83, marginLeft: 42, marginTop: 2 },
+  content: { width: 327, alignSelf: 'center', marginTop: 59, gap: 24 },
+  copy: { alignItems: 'center', gap: 2 },
+  copyTitle: { fontFamily: fontFor(600), fontSize: 16, lineHeight: 24, color: colors.textInverse, textAlign: 'center' },
+  copySub: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 21, color: colors.textInverse, textAlign: 'center' },
+  inputButton: { gap: 16 },
+  field: {
+    height: 40, backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.divider,
+    paddingHorizontal: 16, paddingVertical: 8, fontFamily: fontFor(400), fontSize: 14, color: colors.textPrimary,
+  },
+  black: { height: 40, borderRadius: 8, backgroundColor: colors.authButton, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  blackText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: colors.textInverse },
+  pressed: { opacity: 0.85 },
+  startError: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: colors.textInverse, textAlign: 'center', marginTop: -8, marginBottom: -8 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rule: { flex: 1, height: 1, backgroundColor: '#e6e6e6' },
+  or: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 20, color: '#828282', textAlign: 'center' },
+  socials: { gap: 8 },
+  social: {
+    height: 40, borderRadius: 8, backgroundColor: '#eeeeee',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+  },
+  socialText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: '#000000' },
+  appleLogo: { width: 20, height: 20 },
+  terms: { fontFamily: fontFor(400), fontSize: 12, lineHeight: 18, color: colors.authFine, textAlign: 'center' },
+  termsLink: { color: colors.textInverse, textDecorationLine: 'underline' },
   error: {
     ...type.body,
     color: '#ffffff',
@@ -174,6 +320,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   spacer: { flex: 1, minHeight: 12 },
+  agreeRow: { gap: 6, marginBottom: 14 },
+  agreeTap: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  box: { width: 28, height: 28, borderRadius: 6, borderWidth: 2, borderColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: '#ffffff' },
+  tick: { fontSize: 18, fontWeight: '700', color: '#261cc1' },
+  agreeText: { ...type.body, color: '#ffffff', flex: 1 },
+  readLink: { ...type.body, color: '#ffffff', textDecorationLine: 'underline', marginLeft: 40 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   sentTitle: { ...type.title, color: '#ffffff' },
   sentBody: {

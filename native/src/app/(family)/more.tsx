@@ -32,6 +32,7 @@ export default function FamilyMore() {
   const onTab = (key: TabKey) => {
     if (key === 'home') router.push('/(family)');
     if (key === 'rafiq') router.push('/rafiq-chat');
+    if (key === 'circle') router.push('/(family)/circle');
     if (key === 'map') router.push('/location');
   };
   return (
@@ -44,7 +45,11 @@ export default function FamilyMore() {
         {(manages.data ?? []).length > 0 ? (
           <MenuRow icon="plus-circle" label={t('more.medicines')} onPress={() => router.push('/medicines')} />
         ) : null}
+        {(manages.data ?? []).length > 0 ? (
+          <MenuRow icon="activity" label={t('more.health')} onPress={() => router.push('/health-history')} />
+        ) : null}
         <MenuRow icon="users" label={t('more.circle')} onPress={() => router.push('/(family)/circle')} />
+        <MenuRow icon="search" label={t('dd.find')} onPress={() => router.push('/doctors')} />
         <MenuRow icon="user-plus" label={t('more.addMember')} onPress={() => router.push('/link/add')} />
         <MenuRow icon="log-in" label={t('more.beInvited')} onPress={() => router.push('/link/join')} />
         <MenuRow icon="clipboard" label={t('more.visits')} onPress={() => router.push('/(family)/visits')} />

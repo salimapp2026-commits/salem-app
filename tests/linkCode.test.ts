@@ -2,7 +2,7 @@
 // same way in both languages, every server answer has a plain message, and only the
 // allowed roles can be added.
 import { describe, expect, it } from 'vitest';
-import { addChoices, cleanCode, remaining, shareText, statusKey } from '../native/src/lib/linkCode';
+import { addChoices, cleanCode, pairQr, parsePairQr, remaining, shareText, statusKey } from '../native/src/lib/linkCode';
 
 describe('linking: typing a code', () => {
   it('digits only, Arabic-Indic digits too, at most 4', () => {
@@ -41,5 +41,21 @@ describe('linking: sharing and the countdown', () => {
     expect(remaining('2026-11-05T10:00:59Z', now)).toBe('00:59');
     expect(remaining('2026-11-05T09:59:59Z', now)).toBeNull();
     expect(remaining(undefined, now)).toBeNull();
+  });
+});
+
+describe('pairing QR', () => {
+  it('carries only the 4 digits behind the Salem prefix', () => {
+    expect(pairQr('4827')).toBe('SALEM-PAIR:4827');
+    expect(pairQr('٤٨٢٧')).toBe('SALEM-PAIR:4827');
+  });
+  it('reads back exactly a Salem pairing QR', () => {
+    expect(parsePairQr('SALEM-PAIR:4827')).toBe('4827');
+    expect(parsePairQr('  SALEM-PAIR:0042\n')).toBe('0042');
+  });
+  it('ignores anything else (no server call, no try used)', () => {
+    for (const raw of ['4827', 'https://salem.app/4827', 'SALEM-PAIR:482', 'SALEM-PAIR:48271', 'salem-pair:4827', 'SALEM-PAIR:48a7', 'X SALEM-PAIR:4827', '', null, undefined]) {
+      expect(parsePairQr(raw as string)).toBeNull();
+    }
   });
 });

@@ -18,11 +18,13 @@ import ScreenElderVitals from '@/app/(elder)/vitals';
 import ScreenElderReminders from '@/app/(elder)/reminders';
 import ScreenElderPrescriptions from '@/app/(elder)/prescriptions';
 import ScreenElderMore from '@/app/(elder)/more';
+import ScreenElderCircle from '@/app/(elder)/circle';
 import ScreenFamilyMore from '@/app/(family)/more';
 import ScreenDevPreview from '@/app/dev/preview';
 import ScreenRafiq from '@/app/rafiq';
 import ScreenRafiqChat from '@/app/rafiq-chat';
 import ScreenMedicines from '@/app/medicines';
+import ScreenHealthHistory from '@/app/health-history';
 import ScreenMessages from '@/app/messages/index';
 import ScreenMessagesId from '@/app/messages/[id]';
 import ScreenFamily from '@/app/(family)/index';
@@ -31,6 +33,9 @@ import ScreenFamilyCircle from '@/app/(family)/circle';
 import ScreenFamilyVisits from '@/app/(family)/visits';
 import ScreenLocation from '@/app/location';
 import ScreenTrendsElderId from '@/app/trends/[elderId]';
+import ScreenHeartRate from '@/app/heart-rate';
+import ScreenActivity from '@/app/activity';
+import ScreenBand, { BandReconnectScreen } from '@/app/band';
 import ScreenDoctor from '@/app/(doctor)/index';
 import ScreenDoctorPatientId from '@/app/(doctor)/patient/[id]';
 import ScreenDoctorPrescribe from '@/app/(doctor)/prescribe';
@@ -40,11 +45,15 @@ import ScreenDoctorAlerts from '@/app/(doctor)/alerts';
 import ScreenNotifications from '@/app/notifications';
 import ScreenSettings from '@/app/settings';
 import ScreenPlans from '@/app/plans';
+import ScreenRafiqFiles from '@/app/rafiq-files';
 import ScreenLegalPrivacy from '@/app/legal/privacy';
 import ScreenLegalTerms from '@/app/legal/terms';
 import ScreenRedeemInvite from '@/app/redeem-invite';
 import ScreenLinkAdd from '@/app/link/add';
 import ScreenLinkJoin from '@/app/link/join';
+import ScreenLinkScan from '@/app/link/scan';
+import ScreenDoctors from '@/app/doctors';
+import ScreenPayment from '@/app/payment';
 
 export const SCREENS: Partial<Record<RouteName, ComponentType>> = {
   '/': ScreenIndex,
@@ -58,11 +67,13 @@ export const SCREENS: Partial<Record<RouteName, ComponentType>> = {
   '/(elder)/reminders': ScreenElderReminders,
   '/(elder)/prescriptions': ScreenElderPrescriptions,
   '/(elder)/more': ScreenElderMore,
+  '/(elder)/circle': ScreenElderCircle,
   '/(family)/more': ScreenFamilyMore,
   '/dev/preview': ScreenDevPreview,
   '/rafiq': ScreenRafiq,
   '/rafiq-chat': ScreenRafiqChat,
   '/medicines': ScreenMedicines,
+  '/health-history': ScreenHealthHistory,
   '/messages': ScreenMessages,
   '/messages/[id]': ScreenMessagesId,
   '/(family)': ScreenFamily,
@@ -71,6 +82,10 @@ export const SCREENS: Partial<Record<RouteName, ComponentType>> = {
   '/(family)/visits': ScreenFamilyVisits,
   '/location': ScreenLocation,
   '/trends/[elderId]': ScreenTrendsElderId,
+  '/heart-rate': ScreenHeartRate,
+  '/activity': ScreenActivity,
+  '/band': ScreenBand,
+  '/band/reconnect': BandReconnectScreen,
   '/(doctor)': ScreenDoctor,
   '/(doctor)/patient/[id]': ScreenDoctorPatientId,
   '/(doctor)/prescribe': ScreenDoctorPrescribe,
@@ -80,11 +95,15 @@ export const SCREENS: Partial<Record<RouteName, ComponentType>> = {
   '/notifications': ScreenNotifications,
   '/settings': ScreenSettings,
   '/plans': ScreenPlans,
+  '/rafiq-files': ScreenRafiqFiles,
   '/legal/privacy': ScreenLegalPrivacy,
   '/legal/terms': ScreenLegalTerms,
   '/pair': ScreenLinkAdd,
   '/link/add': ScreenLinkAdd,
   '/link/join': ScreenLinkJoin,
+  '/link/scan': ScreenLinkScan,
+  '/doctors': ScreenDoctors,
+  '/payment': ScreenPayment,
   '/redeem-invite': ScreenRedeemInvite,
 };
 

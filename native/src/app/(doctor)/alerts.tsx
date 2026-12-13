@@ -22,6 +22,7 @@ import {
   SubHeader,
 } from '@/components/dashboard';
 import { supabase } from '@/lib/supabase';
+import { uniqueChannel } from '@/lib/realtime';
 import { colors, radius, space, type } from '@/theme/tokens';
 import { isolate, t } from '@/lib/i18n';
 import { bandAlertNote, bandAlertText, bandKindLabel } from '@/lib/band';
@@ -65,7 +66,7 @@ export default function DoctorAlerts() {
 
   useEffect(() => {
     const channel = supabase
-      .channel('doctor-health-alerts')
+      .channel(uniqueChannel('doctor-health-alerts'))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'health_alerts' },

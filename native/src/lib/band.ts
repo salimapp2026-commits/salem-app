@@ -94,19 +94,8 @@ export function useBandStepsToday(elderId: string | undefined, enabled = true) {
 // ------------------------------------------------------------------ readings
 type ReadingLike = { source?: string | null; kind?: string; quality?: number | null };
 
-export const BAND_QUALITY_MIN = 60; // mirrors trend_config.band_quality_min
-
 export function isBandReading(v: ReadingLike | null | undefined): boolean {
   return v?.source === 'band';
-}
-
-/** Low-quality band HR / SpO2: stored, but not used for alerts or trends. */
-export function isWeakSignal(v: ReadingLike | null | undefined): boolean {
-  return (
-    isBandReading(v) &&
-    (v!.kind === 'heart_rate' || v!.kind === 'spo2') &&
-    (v!.quality ?? 0) < BAND_QUALITY_MIN
-  );
 }
 
 // ------------------------------------------------------------------ alerts

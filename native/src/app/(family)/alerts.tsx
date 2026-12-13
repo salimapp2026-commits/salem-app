@@ -26,6 +26,7 @@ import {
   SubHeader,
 } from '@/components/dashboard';
 import { supabase } from '@/lib/supabase';
+import { uniqueChannel } from '@/lib/realtime';
 import { colors, radius, space, type } from '@/theme/tokens';
 import { isolate, t } from '@/lib/i18n';
 import { bandAlertNote, bandAlertText, bandKindLabel } from '@/lib/band';
@@ -72,7 +73,7 @@ export default function FamilyAlerts() {
   // also flow through for the recipient's notification_log via OneSignal.
   useEffect(() => {
     const channel = supabase
-      .channel('family-health-alerts')
+      .channel(uniqueChannel('family-health-alerts'))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'health_alerts' },

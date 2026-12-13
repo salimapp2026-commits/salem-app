@@ -21,6 +21,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { EVENT, KIND, type Events, type Rows, rafiqDayOf, rafiqDayStart } from '../_shared/rafiq/core.ts';
 import { model } from '../_shared/rafiq/modelParts.ts';
+import { appendVitalRows, type VitalRow } from '../_shared/rafiq/vitalRows.ts';
 import { modelSelfCheck } from '../_shared/rafiq/forest.ts';
 import { type Elder, HISTORY_DAYS, type RafiqStore, dayIndex, preloadBand, scoreElderDay, withConfig } from '../_shared/rafiq/run.ts';
 import { loadConfig as loadTrendConfig, runTrendWatchDaily } from '../_shared/trendWatchRun.ts';
@@ -49,7 +50,7 @@ async function readVitals(admin: Admin, elderId: string, source: 'band' | 'healt
   const rows: Rows = { t: [], kind: [], value: [], resting: [], quality: [] };
   for (let page = 0; ; page++) {
     const { data, error } = await admin.from('vitals')
-      .select('kind, value_numeric, captured_at, is_resting, quality')
+      .select('kind, value_numeric, captured_at, is_resting, quality, device_id')
       .eq('elder_id', elderId).eq('source', source)
       .in('kind', Object.keys(KIND_CODE))
       .gte('captured_at', new Date(fromUnix * 1000).toISOString())
@@ -57,14 +58,8 @@ async function readVitals(admin: Admin, elderId: string, source: 'band' | 'healt
       .order('captured_at', { ascending: true }).order('id', { ascending: true })
       .range(page * PAGE, page * PAGE + PAGE - 1);
     if (error) throw new Error(`vitals: ${error.message}`);
-    for (const r of (data ?? []) as { kind: string; value_numeric: number | null; captured_at: string; is_resting: boolean | null; quality: number | null }[]) {
-      if (r.value_numeric === null) continue;
-      rows.t.push(Math.floor(Date.parse(r.captured_at) / 1000));
-      rows.kind.push(KIND_CODE[r.kind]);
-      rows.value.push(Number(r.value_numeric));
-      rows.resting.push(r.is_resting === true);
-      rows.quality.push(r.quality === null ? 255 : r.quality);   // NULL = not applicable
-    }
+    // Skips readings the app saved over Bluetooth (step33a: never for Rafiq, any threshold).
+    appendVitalRows(rows, (data ?? []) as VitalRow[]);
     if (!data || data.length < PAGE) break;
   }
   return rows;

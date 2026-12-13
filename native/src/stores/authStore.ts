@@ -7,6 +7,7 @@
 // (c) writes the resulting subscription id to push_tokens for notify-fanout
 // to find. Sign-out logs the OneSignal session out so the next user starts
 // clean. All push helpers no-op when EXPO_PUBLIC_ONESIGNAL_APP_ID is unset.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -22,6 +23,23 @@ export type RoleBucket = 'elder' | 'family' | 'doctor';
 
 // Waits before each attempt to read the signed-in user's role (refreshRole).
 export const ROLE_READ_DELAYS_MS = [0, 500, 1000, 2000, 4000];
+
+// The last role read for this user, kept on the phone (2026-12-08: a cold start waited ~10 s
+// on mobile data for the profile read). A role is chosen once and never changes (DB rule), so
+// the app opens on it straight away and reads the server in the background. Only a CHOSEN
+// role is kept; never "no role", so this can never send anyone to role-select.
+const roleKey = (userId: string) => `salem_role:${userId}`;
+const ROLES: AppRole[] = ['elder', 'family', 'caretaker', 'doctor', 'admin'];
+export async function cachedRole(userId: string): Promise<AppRole | null> {
+  try {
+    const v = await AsyncStorage.getItem(roleKey(userId));
+    return v && (ROLES as string[]).includes(v) ? (v as AppRole) : null;
+  } catch {
+    return null;
+  }
+}
+const saveRole = (userId: string, role: AppRole) => AsyncStorage.setItem(roleKey(userId), role).catch(() => {});
+const forgetRole = (userId: string) => AsyncStorage.removeItem(roleKey(userId)).catch(() => {});
 
 export function bucketForRole(role: AppRole | null): RoleBucket | null {
   if (!role) return null;
@@ -70,6 +88,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setRole: (role) => set({ role }),
 
   signOut: async () => {
+    const was = get().user?.id;
+    if (was) await forgetRole(was);
     await forgetThisDevice();   // while still signed in: RLS lets us remove our own row
     await supabase.auth.signOut();
     resetShareLocation();
@@ -106,6 +126,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .maybeSingle();
 
       if (!error && data) {
+        if (data.role && data.role_chosen_at) void saveRole(userId, data.role as AppRole);
         set({
           role: (data.role as AppRole | null) ?? null,
           roleChosen: !!data.role_chosen_at,
@@ -139,9 +160,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       bootstrapping: false,
     });
     if (data.session?.user) {
-      await get().refreshRole();
-      set({ roleLoaded: true });
-      void requestPushPermission(data.session.user.id);
+      const uid = data.session.user.id;
+      const known = await cachedRole(uid);
+      if (known && get().user?.id === uid) {
+        // Open now on the role this phone already knows; confirm it in the background.
+        set({ role: known, roleChosen: true, roleLoaded: true });
+        void get().refreshRole();
+      } else {
+        await get().refreshRole();
+        set({ roleLoaded: true });
+      }
+      void requestPushPermission(uid);
     }
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {

@@ -27,6 +27,7 @@ export default function ElderMore() {
   const onTab = (key: TabKey) => {
     if (key === 'home') router.push('/(elder)');
     if (key === 'rafiq') router.push('/rafiq-chat');
+    if (key === 'circle') router.push('/(elder)/circle');
   };
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -36,8 +37,11 @@ export default function ElderMore() {
         <MenuRow icon="bell" label={t('more.notifications')} badge={unread.data || undefined} onPress={() => router.push('/notifications')} />
         <MenuRow icon="clock" label={t('more.reminders')} onPress={() => router.push('/(elder)/reminders')} />
         <MenuRow icon="plus-circle" label={t('more.medicines')} onPress={() => router.push('/medicines')} />
+        <MenuRow icon="activity" label={t('more.health')} onPress={() => router.push('/health-history')} />
         <MenuRow icon="file-text" label={t('more.medications')} onPress={() => router.push('/(elder)/prescriptions')} />
+        <MenuRow icon="image" label={t('more.rafiqFiles')} onPress={() => router.push('/rafiq-files')} />
         <MenuRow icon="heart" label={t('more.addReading')} onPress={() => router.push('/(elder)/vitals')} />
+        <MenuRow icon="search" label={t('dd.find')} onPress={() => router.push('/doctors')} />
         <MenuRow icon="user-plus" label={t('more.addMember')} onPress={() => router.push('/link/add')} />
         <MenuRow icon="log-in" label={t('more.beInvited')} onPress={() => router.push('/link/join')} />
         <MenuRow icon="settings" label={t('common.settings')} onPress={() => router.push('/settings')} />

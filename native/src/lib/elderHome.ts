@@ -4,13 +4,19 @@
 // no real reading says so, and blood pressure is hidden unless one exists.
 
 export type DoseStatus = 'pending' | 'done' | 'skipped' | 'snoozed' | 'missed';
-export type DoseEvent = { id: number; scheduled_at: string; status: DoseStatus; title: string | null };
+export type DoseEvent = {
+  id: number; scheduled_at: string; status: DoseStatus; title: string | null;
+  notes?: string | null;        // the reminder's note ("1 tablet after breakfast")
+  responded_at?: string | null; // when the dose was answered ("Taken · 8:05 AM")
+};
 
 export type Dose = {
   id: number;
   title: string;
   at: string;                                   // scheduled time (ISO)
   state: 'taken' | 'due' | 'later' | 'skipped' | 'missed';
+  notes?: string | null;
+  takenAt?: string | null;                      // when a taken dose was confirmed
 };
 
 /** Today's medicine doses, in time order; the one to ask about ("Did you take …?"):
@@ -25,7 +31,10 @@ export function elderDoses(events: DoseEvent[], nowMs: number): { doses: Dose[];
         : e.status === 'skipped' ? 'skipped'
         : e.status === 'missed' ? 'missed'
         : due ? 'due' : 'later';
-      return { id: e.id, title: (e.title ?? '').trim(), at: e.scheduled_at, state };
+      return {
+        id: e.id, title: (e.title ?? '').trim(), at: e.scheduled_at, state,
+        notes: e.notes?.trim() || null, takenAt: state === 'taken' ? e.responded_at ?? null : null,
+      };
     });
   const ask = doses.find((d) => d.state === 'due') ?? null;
   const allTaken = doses.length > 0 && doses.every((d) => d.state === 'taken');
@@ -39,8 +48,28 @@ export type ElderStats = {
   heartRate: { bpm: number; bars: number[]; at: string } | null;   // bars: oldest → newest, at most 9; at: newest
   pressure: { systolic: number; diastolic: number; at: string } | null;   // only a real reading
   steps: number | null;                                  // today so far; null = no step data today
+  skinTemp?: { celsius: number; at: string } | null;     // Salem Band skin temperature (beta), newest
   band: BandBadge;
 };
+
+/** The elder's own phone gets band heart rates over Bluetooth before the server's 5-minute
+ *  refresh shows them: put the newer live reading on the card at once (founder, 2026-12-03). */
+/** Same for the band's skin temperature on the elder's own phone. */
+export function withLiveSkin(stats: ElderStats | null, live: { celsius: number; at: number } | null): ElderStats | null {
+  if (!stats || !live) return stats;
+  if (stats.skinTemp && Date.parse(stats.skinTemp.at) >= live.at) return stats;
+  return { ...stats, skinTemp: { celsius: Math.round(live.celsius * 10) / 10, at: new Date(live.at).toISOString() } };
+}
+
+export function withLiveHeartRate(stats: ElderStats | null, live: { bpm: number; at: number } | null): ElderStats | null {
+  if (!stats || !live) return stats;
+  const hr = stats.heartRate;
+  if (hr && Date.parse(hr.at) >= live.at) return stats;
+  return {
+    ...stats,
+    heartRate: { bpm: Math.round(live.bpm), bars: [...(hr?.bars ?? []), live.bpm].slice(-9), at: new Date(live.at).toISOString() },
+  };
+}
 
 /** The badge next to SOS (founder, 2026-11-01):
  *   connected  a Salem Band reading in the last 3 h → "● band is connected"
@@ -67,6 +96,7 @@ export function elderStats(input: {
   heartRates: Reading[];
   pressure: Reading | null;
   stepsToday: Reading[];
+  skinTemp?: Reading | null;
   lastBand: Reading | null;
   lastHcSyncAt: string | null;
 }, nowMs: number): ElderStats {
@@ -78,6 +108,8 @@ export function elderStats(input: {
     pressure: p && p.value_systolic && p.value_diastolic
       ? { systolic: p.value_systolic, diastolic: p.value_diastolic, at: p.captured_at } : null,
     steps: stepRows.length ? Math.round(stepRows.reduce((s, r) => s + r.value_numeric!, 0)) : null,
+    skinTemp: input.skinTemp && input.skinTemp.value_numeric !== null
+      ? { celsius: Number(input.skinTemp.value_numeric), at: input.skinTemp.captured_at } : null,
     band: bandBadge(input.lastBand, input.lastHcSyncAt, nowMs),
   };
 }

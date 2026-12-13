@@ -29,7 +29,12 @@ import {
 import { useRouter } from '@/navigation/router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/Card';
-import { FieldScreen, SubHeader } from '@/components/dashboard';
+import { FieldScreen, RoleTabBar } from '@/components/dashboard';
+import { FrameHeader } from '@/components/FrameHeader';
+import { CircleOverview } from '@/components/CircleOverview';
+import { openConversationWith } from '@/lib/messages';
+import { safeBack } from '@/lib/nav';
+import { t } from '@/lib/i18n';
 import { Button } from '@/components/Button';
 import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/confirm';
@@ -49,6 +54,8 @@ type Member = {
   user_id: string;
   member_role: 'primary_caretaker' | 'family' | 'doctor';
   status: 'pending' | 'active' | 'removed';
+  can_read_health?: boolean | null;
+  can_read_location?: boolean | null;
   user: { id: string; display_name: string | null; role: string | null } | null;
 };
 
@@ -103,7 +110,7 @@ export default function CaregiverCircle() {
       const { data, error } = await supabase
         .from('care_circle_members')
         .select(
-          'id, user_id, member_role, status, user:profiles!care_circle_members_user_id_fkey(id, display_name, role)',
+          'id, user_id, member_role, status, can_read_health, can_read_location, user:profiles!care_circle_members_user_id_fkey(id, display_name, role)',
         )
         .eq('circle_id', elderCircle!.circle_id);
       if (error) throw error;
@@ -123,10 +130,54 @@ export default function CaregiverCircle() {
     },
   });
 
+  // Figma 187:1021: the elder's name and pronoun for "Controls who can see his information".
+  const elder = useQuery({
+    queryKey: ['circle-elder-profile', elderCircle?.elder_id],
+    enabled: !!elderCircle,
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('display_name, gender').eq('id', elderCircle!.elder_id).maybeSingle();
+      return { name: (data?.display_name as string | null) ?? null, gender: (data?.gender as string | null) ?? null };
+    },
+  });
+  const pronoun = elder.data?.gender === 'male' ? t('hr.his') : elder.data?.gender === 'female' ? t('hr.her') : t('hr.their');
+  const [messaging, setMessaging] = useState(false);
+  const messageDoctor = async (doctorId: string) => {
+    if (messaging) return;
+    setMessaging(true);
+    try {
+      const id = await openConversationWith(doctorId);
+      router.push({ pathname: '/messages/[id]', params: { id } });
+    } catch {
+      Alert.alert(t('co.messageFailed'));
+    } finally {
+      setMessaging(false);
+    }
+  };
+  const active = (members.data ?? []).filter((m) => m.status === 'active');
+
   return (
     <FieldScreen>
-      <SubHeader title="Care circle" />
       <ScrollView contentContainerStyle={styles.body}>
+        {elderCircle ? (
+          <View style={styles.overview}>
+            <CircleOverview
+              elderName={elder.data?.name || elderCircle.elder_name}
+              pronoun={pronoun}
+              myId={myId}
+              updatedAt={members.dataUpdatedAt || null}
+              members={active.map((m) => ({
+                user_id: m.user_id, member_role: m.member_role, name: m.user?.display_name ?? null,
+                can_read_health: m.can_read_health ?? null, can_read_location: m.can_read_location ?? null,
+              }))}
+              onBack={safeBack}
+              onMessageDoctor={(id) => void messageDoctor(id)}
+              onInvite={() => router.push('/link/add')}
+              messaging={messaging}
+            />
+          </View>
+        ) : (
+          <View style={styles.overview}><FrameHeader size="large" title={t('tab.circle')} /></View>
+        )}
         {circles.isLoading ? (
           <Card>
             <Text style={styles.muted}>Loading...</Text>
@@ -210,6 +261,7 @@ export default function CaregiverCircle() {
           </KeyboardAvoidingView>
         )}
       </ScrollView>
+      <RoleTabBar active="circle" />
     </FieldScreen>
   );
 }
@@ -525,6 +577,8 @@ function MemberRow({
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: space.m, paddingBottom: space.xxl, gap: space.l },
+  // The frame's top section is laid out edge to edge (393 wide), so it undoes the body padding.
+  overview: { marginHorizontal: -space.m, marginBottom: space.m },
   sectionTitle: { ...type.subtitle, color: colors.textPrimary, marginBottom: space.m, textAlign: 'left' },
   field: { gap: space.s, marginBottom: space.m },
   fieldLabel: { ...type.caption, color: colors.textSecondary, textAlign: 'left' },

@@ -1,7 +1,8 @@
-// Elder home — Figma "Elder home , medication checklist& care circle" (118:331).
+// Elder home — Figma "Elder home , medication checklist& care circle" (187:1234; was 118:331).
 //
-//   wordmark · SOS pill + band badge · heart rate / pressure / activity cards ·
-//   "Your medication": today's doses, "all taken", "Did you take …?" ·
+//   avatar + wordmark · SOS pill + band badge · heart rate / pressure / activity cards ·
+//   "Your medication" (✎ → Medicines): the Medication checklist card (n of m confirmed,
+//   Edit, a row a dose: Taken · time / Took it / Upcoming), "all taken", "Did you take …?" ·
 //   "your care circle": you, a caregiver, a doctor · Call your caregiver / doctor
 //
 // Real data only (lib/elderHome.ts): no sample numbers, pressure hidden without
@@ -9,6 +10,8 @@
 // dialer — no in-app calling). Messages, reminders, readings and settings are
 // one tap away under More (docs/DESIGN_DIFFERENCES.md).
 import { useMemo } from 'react';
+import { Fragment } from 'react';
+import { Feather } from '@react-native-vector-icons/feather';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,14 +19,16 @@ import { useRouter } from '@/navigation/router';
 import { TabBar, TABS_FOR, type TabKey } from '@/components/dashboard';
 import { SosButton } from '@/components/SosButton';
 import { VitalCards, bandLine } from '@/components/VitalCards';
-import { CareTriangle, DoseClockIcon, DoseTakenIcon, DoubleCheckIcon, PhoneIcon } from '@/components/icons';
+import { Avatar } from '@/components/Avatar';
+import { CareTriangle, DoubleCheckIcon, PhoneIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { useCircleCorners, useElderStats, useTodayDoses } from '@/lib/elderHomeData';
 import { useElderLocation } from '@/lib/locationPrompt';
+import { useBand } from '@/lib/bandBle';
 import { useAuthStore } from '@/stores/authStore';
-import { formatTime, t, tf } from '@/lib/i18n';
+import { formatClock, t, tf } from '@/lib/i18n';
 import {
-  type BandBadge, type Dose, type ElderStats, type Member, dialable, elderDoses, initials,
+  type BandBadge, type Dose, type ElderStats, type Member, dialable, elderDoses, initials, withLiveHeartRate, withLiveSkin,
 } from '@/lib/elderHome';
 import { colors, elderType, radius, textStyle, touch } from '@/theme/tokens';
 
@@ -34,6 +39,7 @@ export default function ElderHome() {
 
   const onTab = (key: TabKey) => {
     if (key === 'rafiq') router.push('/rafiq-chat');
+    if (key === 'circle') router.push('/(elder)/circle');
     if (key === 'more') router.push('/(elder)/more');
   };
 
@@ -53,14 +59,32 @@ export default function ElderHome() {
 
   const stats = useElderStats(userId);
   const circle = useCircleCorners(userId);
+  // A band connected over Bluetooth on THIS phone: the badge follows the live connection,
+  // not "a band reading in the last 3 h" (that stayed "connected" with Bluetooth off).
+  const liveBandId = useBand((b) => b.deviceId);
+  const liveBandConn = useBand((b) => b.conn);
+  const liveHr = useBand((b) => b.lastHr);
+  const liveSkin = useBand((b) => b.lastSkin);
+  const statsShown = withLiveSkin(withLiveHeartRate(
+    stats.data && liveBandId
+      ? { ...stats.data, band: liveBandConn === 'connected' ? ({ kind: 'connected' } as const) : ({ kind: 'silent' } as const) }
+      : stats.data ?? null,
+    liveHr,
+  ), liveSkin);
   // First open: ask for location (with Salem's explanation); while it's off, one line + a button.
   const location = useElderLocation(true);
+  const name = useAuthStore((s) => (s.user?.user_metadata as { full_name?: string } | undefined)?.full_name ?? null);
 
   return (
     <ElderHomeView
+      name={name}
+      onEditMeds={() => router.push('/medicines')}
+      onHeartRate={() => router.push('/heart-rate')}
+      onActivity={() => router.push('/activity')}
+      onBand={() => router.push('/band')}
       plan={plan}
       dosesLoaded={doses.isFetched}
-      stats={stats.data ?? null}
+      stats={statsShown}
       caregiver={circle.data?.caregiver ?? null}
       doctor={circle.data?.doctor ?? null}
       busy={respond.isPending}
@@ -86,10 +110,20 @@ export type ElderHomeProps = {
   /** Location is off for this phone: show "Turn on location…" with a button to the phone's settings. */
   locationOff?: boolean;
   onLocationSettings?: () => void;
+  /** The elder's name (the avatar's initial). */
+  name?: string | null;
+  /** ✎ and Edit: the Medicines screen. */
+  onEditMeds?: () => void;
+  /** The heart-rate card: Heart Rate Trends. */
+  onHeartRate?: () => void;
+  /** The activity card: Activity Trends. */
+  onActivity?: () => void;
+  /** The band badge → the elder's band screen. */
+  onBand?: () => void;
 };
 
 /** The screen itself, data in, events out — also rendered by the emulator-only design preview. */
-export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab, locationOff, onLocationSettings }: ElderHomeProps) {
+export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab, locationOff, onLocationSettings, name, onEditMeds, onHeartRate, onActivity, onBand }: ElderHomeProps) {
   const call = (phone: string | null) => phone && void Linking.openURL(`tel:${phone}`);
   const caregiverPhone = dialable(caregiver?.phone_e164);
   const doctorPhone = dialable(doctor?.phone_e164);
@@ -98,17 +132,18 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.logoRow}>
+          <View style={styles.meAvatar}><Avatar displayName={name ?? null} size={40} /></View>
           <Image source={require('@/assets/brand/wordmark-white.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Salem" />
         </View>
 
         <View style={styles.sosRow}>
           <SosButton variant="pill" />
           {s && s.band.kind !== 'none' ? (
-            <View style={[styles.badge, s.band.kind !== 'connected' && styles.badgeNeutral]}>
+            <Pressable onPress={onBand} disabled={!onBand} accessibilityRole="button" style={[styles.badge, s.band.kind !== 'connected' && styles.badgeNeutral]}>
               <Text style={[styles.badgeText, s.band.kind !== 'connected' && styles.badgeTextNeutral]}>
                 {bandLine(s.band)}
               </Text>
-            </View>
+            </Pressable>
           ) : null}
         </View>
 
@@ -127,14 +162,37 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
           </View>
         ) : null}
 
-        <View style={styles.stats}><VitalCards stats={s} side={13} /></View>
+        <View style={styles.stats}><VitalCards stats={s} side={13} onHeartRate={onHeartRate} onActivity={onActivity} stepGoal /></View>
 
-        <Text style={styles.sectionTitle}>{t('eh.medsTitle')}</Text>
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>{t('eh.medsTitle')}</Text>
+          <Pressable onPress={onEditMeds} accessibilityRole="button" accessibilityLabel={t('eh.editMeds')} hitSlop={10}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Feather name="edit" size={32} color={colors.textInverse} />
+          </Pressable>
+        </View>
         <View style={styles.doses}>
-          {plan.doses.map((d) => <DoseCard key={d.id} dose={d} />)}
-          {dosesLoaded && plan.doses.length === 0 ? (
-            <View style={styles.doseCard}><Text style={styles.doseCaption}>{t('eh.noMeds')}</Text></View>
-          ) : null}
+          <View style={styles.checklist}>
+            <View style={styles.checkHead}>
+              <View style={styles.checkHeadText}>
+                <Text style={styles.checkTitle}>{t('eh.checklist')}</Text>
+                <Text style={styles.checkSub}>
+                  {plan.doses.length
+                    ? tf('eh.confirmed', { done: plan.doses.filter((d) => d.state === 'taken').length, total: plan.doses.length })
+                    : dosesLoaded ? t('eh.noMeds') : t('common.loading')}
+                </Text>
+              </View>
+              <Pressable onPress={onEditMeds} style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t('eh.editMeds')}>
+                <Text style={styles.editText}>{t('eh.edit')}</Text>
+              </Pressable>
+            </View>
+            {plan.doses.map((d) => (
+              <Fragment key={d.id}>
+                <View style={styles.divider} />
+                <DoseRow dose={d} busy={busy} onTook={() => onTook(d.id)} />
+              </Fragment>
+            ))}
+          </View>
           {plan.allTaken ? (
             <View style={styles.allTaken}>
               <DoubleCheckIcon />
@@ -193,32 +251,41 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
   );
 }
 
-function DoseCard({ dose }: { dose: Dose }) {
-  const taken = dose.state === 'taken';
+/** A checklist row: name, "8:00 AM · 1 tablet after breakfast", and the dose's state —
+ *  "Taken · 8:05 AM", a "Took it" button while it is due, "Upcoming", "Not taken" / "Not marked". */
+function DoseRow({ dose, busy, onTook }: { dose: Dose; busy: boolean; onTook: () => void }) {
+  const line = dose.notes ? `${formatClock(dose.at)} · ${dose.notes}` : formatClock(dose.at);
   return (
-    <View style={styles.doseCard}>
-      <View style={[styles.doseTile, taken ? styles.doseTileTaken : styles.doseTilePending]}>
-        {taken ? <DoseTakenIcon /> : <DoseClockIcon />}
-      </View>
+    <View style={styles.doseRow}>
       <View style={styles.doseDetails}>
         <Text style={styles.doseTitle}>{dose.title || t('eh.askGeneric')}</Text>
-        <Text style={styles.doseCaption}>{tf('eh.doseAt', { time: formatTime(dose.at) })}</Text>
-        {taken ? <Text style={styles.doseStatus}>{t('eh.doseTaken')}</Text> : null}
-        {dose.state === 'skipped' ? <Text style={styles.doseCaption}>{t('eh.doseSkipped')}</Text> : null}
-        {dose.state === 'missed' ? <Text style={styles.doseCaption}>{t('eh.doseMissed')}</Text> : null}
+        <Text style={styles.doseCaption}>{line}</Text>
       </View>
+      {dose.state === 'taken' ? (
+        <Text style={[styles.chip, styles.chipTaken]}>{dose.takenAt ? tf('eh.takenAtChip', { time: formatClock(dose.takenAt) }) : t('eh.takenChip')}</Text>
+      ) : dose.state === 'due' ? (
+        <Pressable onPress={onTook} disabled={busy} style={({ pressed }) => [styles.rowBtn, pressed && styles.pressed]} accessibilityRole="button"
+          accessibilityLabel={dose.title ? tf('eh.ask', { name: dose.title }) : t('eh.askGeneric')}>
+          <Text style={styles.rowBtnText}>{t('eh.rowTookIt')}</Text>
+        </Pressable>
+      ) : (
+        <Text style={[styles.chip, styles.chipLater]}>
+          {t(dose.state === 'later' ? 'eh.upcoming' : dose.state === 'skipped' ? 'eh.skippedChip' : 'eh.missedChip')}
+        </Text>
+      )}
     </View>
   );
 }
 
-/** The three-way care circle (design: 352×318 card, positions from the frame). */
-function CareCircle({ band, caregiver, doctor }: { band: BandBadge; caregiver: Member | null; doctor: Member | null }) {
+/** The three-way care circle (design: 352×318 card, positions from the frame). Also on the
+ *  elder's Care Circle tab (187:780), which gives its own width and navy lines. */
+export function CareCircle({ band, caregiver, doctor, width: fixedW, lineColor }: { band: BandBadge; caregiver: Member | null; doctor: Member | null; width?: number; lineColor?: string }) {
   const { width } = useWindowDimensions();
-  const cardW = Math.min(width - 41, 420);
+  const cardW = fixedW ?? Math.min(width - 41, 420);
   const dx = (cardW - 352) / 2;   // the design's coordinates are for a 352-wide card
   return (
     <View style={[styles.circleCard, { width: cardW }]}>
-      <View style={[styles.abs, { left: 93 + dx, top: 125 }]}><CareTriangle /></View>
+      <View style={[styles.abs, { left: 93 + dx, top: 125 }]}><CareTriangle color={lineColor} /></View>
       <View style={[styles.abs, styles.elderNode, { left: 112 + dx, top: 8 }]}>
         <Text style={styles.youText}>{t('eh.you')}</Text>
         {band.kind === 'connected' || band.kind === 'hc_sync'
@@ -248,17 +315,22 @@ function Corner({ left, member, fallbackInitial, empty, tint }: { left: number; 
   );
 }
 
+const NAVY = '#1a237e';
+const SLATE = '#4c5671';
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.primary },
   scroll: { paddingBottom: 24 },
   pressed: { opacity: 0.9 },
   abs: { position: 'absolute' },
 
-  logoRow: { alignItems: 'flex-end', paddingHorizontal: 16, marginTop: 4 },
-  logo: { width: 200, height: 72 },
+  // Frame 187:1234: wordmark 269 × 97 at (135, 71) running off the right edge, avatar at (26, 95).
+  logoRow: { height: 92, marginTop: 24 },
+  meAvatar: { position: 'absolute', left: 26, top: 24 },
+  logo: { position: 'absolute', right: -11, top: 0, width: 269, height: 97 },
 
-  sosRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingStart: 34, paddingEnd: 22, marginTop: 4 },
-  badge: { backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  sosRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 25, paddingEnd: 47 },
+  badge: { marginTop: 9, backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   badgeNeutral: { backgroundColor: colors.lavender },
   badgeText: { ...textStyle(elderType.badge), color: colors.mintInk },
   badgeTextNeutral: { color: colors.inkMuted },
@@ -271,22 +343,32 @@ const styles = StyleSheet.create({
   locButton: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 18, minHeight: touch.elderMin, justifyContent: 'center' },
   locButtonText: { ...textStyle(elderType.body), color: colors.textInverse, fontWeight: '600' },
 
-  stats: { marginTop: 42 },
+  stats: { marginTop: 43 },   // the variant frame 187:1132: cards at 243
 
-  sectionTitle: { ...textStyle(elderType.sectionTitle), color: colors.textInverse, paddingHorizontal: 12, marginTop: 23 },
-  doses: { paddingHorizontal: 18, gap: 18, marginTop: 23 },
-  doseCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: radius.doseCard, padding: 18 },
-  doseTile: { width: 68, height: 68, borderRadius: radius.stat, alignItems: 'center', justifyContent: 'center' },
-  doseTileTaken: { backgroundColor: colors.mint },
-  doseTilePending: { backgroundColor: colors.lavender },
-  doseDetails: { flex: 1, gap: 4 },
-  doseTitle: { ...textStyle(elderType.doseTitle), color: colors.ink },
-  doseCaption: { ...textStyle(elderType.caption), color: colors.inkMuted },
-  doseStatus: { ...textStyle(elderType.caption), color: colors.mintInk },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 21, paddingStart: 11, paddingEnd: 16, marginTop: 22 },
+  sectionTitle: { ...textStyle(elderType.sectionTitle), color: colors.textInverse, flexShrink: 1 },
+  doses: { paddingStart: 15, paddingEnd: 12, gap: 18, marginTop: 3 },
+  checklist: { backgroundColor: colors.surface, borderRadius: 16, padding: 15, gap: 12 },
+  checkHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  checkHeadText: { flex: 1, gap: 3 },
+  checkTitle: { ...textStyle({ size: 18, line: 23, weight: 700 }), color: NAVY },
+  checkSub: { ...textStyle({ size: 12, line: 16, weight: 500 }), color: SLATE },
+  editBtn: { minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  editText: { ...textStyle({ size: 13, line: 17, weight: 600 }), color: NAVY },
+  divider: { height: 1, backgroundColor: '#e8eaf6' },
+  doseRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  doseDetails: { flex: 1, gap: 3 },
+  doseTitle: { ...textStyle({ size: 15, line: 20, weight: 700 }), color: '#151934' },
+  doseCaption: { ...textStyle({ size: 12, line: 16, weight: 400 }), color: SLATE },
+  chip: { ...textStyle({ size: 11, line: 14, weight: 600 }), borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
+  chipTaken: { backgroundColor: '#ebffee', color: '#02542d' },
+  chipLater: { backgroundColor: '#e8eaf6', color: NAVY },
+  rowBtn: { minHeight: 48, borderRadius: 12, backgroundColor: NAVY, paddingHorizontal: 12, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  rowBtnText: { ...textStyle({ size: 13, line: 17, weight: 600 }), color: colors.textInverse },
   allTaken: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.mint, borderRadius: radius.stat, padding: 16, minHeight: 88 },
   allTakenText: { ...textStyle(elderType.body), color: colors.mintInk, flex: 1 },
 
-  askCard: { backgroundColor: colors.surface, borderRadius: radius.panel, padding: 20, gap: 12, marginHorizontal: 16, marginTop: 17 },
+  askCard: { backgroundColor: colors.surface, borderRadius: radius.panel, padding: 20, gap: 12, marginStart: 16, marginEnd: 22, marginTop: 49 },
   askText: { ...textStyle(elderType.question), color: colors.ink },
   btn: { borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 10 },
   btnPrimary: { backgroundColor: colors.primary, minHeight: 72 },

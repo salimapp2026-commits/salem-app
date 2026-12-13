@@ -1,11 +1,13 @@
-// "Be invited by a family member" — Figma "QR link" (52:1860) without the camera: the
-// person types the 4-digit code they received (founder: no camera, no scanning), sees
+// "Be invited by a family member" — Figma "QR link" (52:1860): the person types the
+// 4-digit code they received — or scans it (/link/scan, approved 2026-12-11), which comes
+// back here with ?code= filled in — sees
 // who they are joining (peek_link_code), and confirms (redeem_link_code, step32b). For
 // every role: a caregiver or doctor joins the elder's circle; an elder whose child sent
 // a "parent" code lets that child into their own circle. Wrong codes count on the
 // server (5 per 15 minutes).
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Feather } from '@react-native-vector-icons/feather';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { CodeBlocks, LinkShell, T, WhiteButton, linkStyles } from '@/components/linkParts';
@@ -105,10 +107,16 @@ export default function BeInvited() {
       <View style={linkStyles.actions}>
         <WhiteButton label={t('link.continue')} onPress={check} disabled={code.length !== 4 || busy} />
       </View>
+      <Pressable onPress={() => router.replace('/link/scan')} style={({ pressed }) => [styles.scan, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+        <Feather name="camera" size={20} color={colors.surface} />
+        <Text style={styles.scanText}>{t('link.scanInstead')}</Text>
+      </Pressable>
     </LinkShell>
   );
 }
 
 const styles = StyleSheet.create({
+  scan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, marginTop: 12, marginBottom: 24 },
+  scanText: { ...textStyle({ size: 15, line: 22, weight: 600 }), color: colors.surface },
   hidden: { position: 'absolute', top: 40, left: 32, right: 32, bottom: 0, opacity: 0, color: colors.surface, ...textStyle(T.body) },
 });

@@ -98,3 +98,34 @@ describe('caregiver home: adherence today', () => {
     expect(adherenceToday([])).toBeNull();
   });
 });
+
+// founder, 2026-12-03: a band heart rate received over Bluetooth shows on the elder's card at once.
+import { withLiveHeartRate } from '../native/src/lib/elderHome';
+describe('withLiveHeartRate', () => {
+  const base = { heartRate: { bpm: 70, bars: [68, 70], at: '2026-12-03T09:56:00.000Z' }, pressure: null, steps: null, band: { kind: 'none' as const } };
+  it('a newer live reading replaces the number and joins the bars', () => {
+    const r = withLiveHeartRate(base, { bpm: 64.4, at: Date.parse('2026-12-03T10:20:00Z') });
+    expect(r!.heartRate).toEqual({ bpm: 64, bars: [68, 70, 64.4], at: '2026-12-03T10:20:00.000Z' });
+  });
+  it('an older live reading changes nothing; no live reading changes nothing', () => {
+    expect(withLiveHeartRate(base, { bpm: 90, at: Date.parse('2026-12-03T09:00:00Z') })).toBe(base);
+    expect(withLiveHeartRate(base, null)).toBe(base);
+  });
+  it('no server reading yet: the live one shows; never more than 9 bars', () => {
+    expect(withLiveHeartRate({ ...base, heartRate: null }, { bpm: 72, at: 0 })!.heartRate).toEqual({ bpm: 72, bars: [72], at: '1970-01-01T00:00:00.000Z' });
+    const many = { ...base, heartRate: { bpm: 1, bars: [1, 2, 3, 4, 5, 6, 7, 8, 9], at: '2026-12-03T09:00:00Z' } };
+    expect(withLiveHeartRate(many, { bpm: 10, at: Date.parse('2026-12-03T10:00:00Z') })!.heartRate!.bars).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+});
+
+describe('elderDoses: checklist details (Figma 187:1234)', () => {
+  const NOW2 = Date.parse('2026-11-04T10:00:00Z');
+  it('carries the note and, for a taken dose, when it was confirmed', () => {
+    const r = elderDoses([
+      { id: 1, scheduled_at: '2026-11-04T08:00:00Z', status: 'done', title: 'Amlodipine 5 mg', notes: ' 1 tablet after breakfast ', responded_at: '2026-11-04T08:05:00Z' },
+      { id: 2, scheduled_at: '2026-11-04T14:00:00Z', status: 'pending', title: 'Metformin 500 mg', notes: '', responded_at: null },
+    ], NOW2);
+    expect(r.doses[0]).toMatchObject({ notes: '1 tablet after breakfast', takenAt: '2026-11-04T08:05:00Z', state: 'taken' });
+    expect(r.doses[1]).toMatchObject({ notes: null, takenAt: null, state: 'later' });
+  });
+});

@@ -34,8 +34,11 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Avatar } from '@/components/Avatar';
 import { BandStatusCard } from '@/components/band/BandStatusCard';
+import { BleBandSection } from '@/components/band/BleBandSection';
 import { HealthConnectSection, SosLocationSection } from '@/components/elder/PhoneSetupSections';
 import { useBandStatus } from '@/lib/band';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { consentLaterKey, rafiqLlmKey, saveRafiqConsent, saveRafiqFamilyConsent, useRafiqLlm } from '@/lib/rafiqChat/llm';
 import { supabase } from '@/lib/supabase';
 import { moodNoticeKey, setMoodNotice, useMoodNotice } from '@/lib/moodNotice';
 import { authErrorKey } from '@/lib/auth';
@@ -72,6 +75,7 @@ export default function Settings() {
   const userEmail = useAuthStore((s) => s.user?.email);
   const signOut = useAuthStore((s) => s.signOut);
   const isElder = bucketForRole(useAuthStore((s) => s.role)) === 'elder';
+  const isDoctor = bucketForRole(useAuthStore((s) => s.role)) === 'doctor';
 
   const profile = useQuery({
     queryKey: ['profile-self', userId],
@@ -118,9 +122,14 @@ export default function Settings() {
             <A11ySection initial={profile.data.a11y_prefs ?? {}} />
             {isElder ? <TrendLineSection initial={profile.data.trend_line_enabled} /> : null}
             {isElder ? <MoodNoticeSection /> : null}
+            {isElder ? <RafiqChatSection /> : <RafiqFamilySection />}
+            {isElder ? (
+              <Button label={t('more.health')} variant="secondary" onPress={() => router.push('/health-history')} />
+            ) : null}
             {isElder ? <SosLocationSection /> : null}
             {isElder ? <HealthConnectSection /> : null}
             {isElder ? <BandSection /> : null}
+            {isDoctor ? <DirectorySection /> : null}
             <Button
               label="Subscription & plans"
               variant="secondary"
@@ -505,6 +514,67 @@ function Field(props: React.ComponentProps<typeof TextInput> & { label: string }
   );
 }
 
+// Doctor only (step36b): "List me in the Salem doctor directory" — off until the doctor turns
+// it on — plus the specialty and clinic address the directory shows. Until step36b is on the
+// server the section says so instead of failing.
+function DirectorySection() {
+  const userId = useAuthStore((s) => s.user?.id);
+  const qc = useQueryClient();
+  const row = useQuery({
+    queryKey: ['profile-directory', userId],
+    enabled: !!userId,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles')
+        .select('specialty, clinic_address, directory_listed').eq('id', userId!).maybeSingle();
+      if (error) throw error;
+      return (data ?? { specialty: null, clinic_address: null, directory_listed: false }) as
+        { specialty: string | null; clinic_address: string | null; directory_listed: boolean };
+    },
+  });
+  const [listed, setListed] = useState<boolean | null>(null);
+  const [specialty, setSpecialty] = useState<string | null>(null);
+  const [clinic, setClinic] = useState<string | null>(null);
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const on = listed ?? row.data?.directory_listed ?? false;
+  const sp = specialty ?? row.data?.specialty ?? '';
+  const cl = clinic ?? row.data?.clinic_address ?? '';
+
+  const save = async (patch: Partial<{ directory_listed: boolean; specialty: string | null; clinic_address: string | null }>) => {
+    if (!userId) return;
+    setState('saving');
+    const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
+    if (error) {
+      if ('directory_listed' in patch) setListed(!patch.directory_listed);
+      setState('error');
+      return;
+    }
+    setState('saved');
+    qc.invalidateQueries({ queryKey: ['profile-directory', userId] });
+  };
+
+  if (row.isError) {
+    return (
+      <Card>
+        <Text style={styles.sectionTitle}>{t('dd.settings.title')}</Text>
+        <Text style={styles.body}>{t('dd.settings.notYet')}</Text>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <Text style={styles.sectionTitle}>{t('dd.settings.title')}</Text>
+      <SwitchRow label={t('dd.settings.listMe')} value={on} onValueChange={(v) => { setListed(v); void save({ directory_listed: v }); }} />
+      <Text style={styles.body}>{t('dd.settings.listMeSub')}</Text>
+      <Field label={t('dd.settings.specialty')} value={sp} onChangeText={(v) => { setSpecialty(v); setState('idle'); }} maxLength={80} />
+      <Field label={t('dd.settings.clinic')} value={cl} onChangeText={(v) => { setClinic(v); setState('idle'); }} maxLength={200} multiline />
+      <Button label={state === 'saved' ? t('dd.settings.saved') : t('dd.settings.save')} variant="secondary" disabled={state === 'saving'}
+        onPress={() => void save({ specialty: sp.trim() || null, clinic_address: cl.trim() || null })} />
+      {state === 'error' ? <Text style={styles.body}>{t('dd.settings.notYet')}</Text> : null}
+    </Card>
+  );
+}
+
 // Elder only. Off by default: when on, Home shows one gentle line while a
 // Trend Watch finding is open — no numbers, no charts.
 function TrendLineSection({ initial }: { initial: boolean }) {
@@ -592,11 +662,89 @@ function BandSection() {
     <Card>
       <Text style={styles.sectionTitle}>{t('band.title')}</Text>
       {userId && paired ? <BandStatusCard elderId={userId} self /> : null}
-      <Text style={styles.body}>{t('band.pairOnPhone')}</Text>
+      {Platform.OS === 'android' ? <BleBandSection /> : <Text style={styles.body}>{t('band.pairOnPhone')}</Text>}
       {paired ? (
         <Button label={t('band.forget')} variant="secondary" onPress={forget} loading={busy} />
       ) : null}
       {msg ? <Text style={styles.body}>{msg}</Text> : null}
+    </Card>
+  );
+}
+
+// Rafiq chat (step34): only for elders whose account may use it. Off → everything off
+// at once (chat + both sharing switches). The consent itself is Rafiq's message in the
+// chat (step34e, founder 2026-12-07): On opens the chat, where Rafiq asks again (never a
+// silent yes).
+function RafiqChatSection() {
+  const router = useRouter();
+  const userId = useAuthStore((s) => s.user?.id);
+  const qc = useQueryClient();
+  const llm = useRafiqLlm(userId, true);
+  const [busy, setBusy] = useState(false);
+  const d = llm.data;
+  if (!d?.available || !userId) return null;
+
+  const save = async (o: { chat: boolean; mood: boolean; images: boolean }) => {
+    setBusy(true);
+    try {
+      await saveRafiqConsent(userId, o);
+      await qc.invalidateQueries({ queryKey: rafiqLlmKey(userId) });
+    } catch { /* the switch shows the stored value again */ } finally { setBusy(false); }
+  };
+
+  return (
+    <Card>
+      <Text style={styles.sectionTitle}>{t('settings.rafiqChat.title')}</Text>
+      <SwitchRow label={t('settings.rafiqChat.toggle')} value={d.enabled}
+        onValueChange={(v) => {
+          if (busy) return;
+          if (!v) { void save({ chat: false, mood: false, images: false }); return; }
+          void AsyncStorage.removeItem(consentLaterKey(userId)).catch(() => undefined).then(() => router.push('/rafiq-chat'));
+        }} />
+      {d.enabled ? (
+        <>
+          <SwitchRow label={t('settings.rafiqChat.mood')} value={d.moodShared}
+            onValueChange={(v) => { if (!busy) void save({ chat: true, mood: v, images: d.imagesShared }); }} />
+          <SwitchRow label={t('settings.rafiqChat.images')} value={d.imagesShared}
+            onValueChange={(v) => { if (!busy) void save({ chat: true, mood: d.moodShared, images: v }); }} />
+        </>
+      ) : null}
+      <Text style={styles.body}>{t('settings.rafiqChat.help')}</Text>
+    </Card>
+  );
+}
+
+/** Caregivers (step34d): their own yes to the model chat. Shown once they have said yes
+ *  (the consent screen asks first, from the Rafiq chat); turning it on again here is the
+ *  same yes they already gave on that screen. */
+function RafiqFamilySection() {
+  const userId = useAuthStore((s) => s.user?.id);
+  const role = useAuthStore((s) => bucketForRole(s.role));
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const st = useQuery({
+    queryKey: ['rafiq_family_consent', userId],
+    enabled: !!userId && role === 'family',
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('rafiq_family_chat_enabled, rafiq_family_consent_at').eq('id', userId!).maybeSingle();
+      if (error) return null;                       // step34d not applied yet
+      return data as { rafiq_family_chat_enabled: boolean; rafiq_family_consent_at: string | null } | null;
+    },
+  });
+  if (!st.data?.rafiq_family_consent_at) return null;
+  const set = async (on: boolean) => {
+    setBusy(true);
+    try {
+      await saveRafiqFamilyConsent(on);
+      await Promise.all([qc.invalidateQueries({ queryKey: ['rafiq_family_consent', userId] }), qc.invalidateQueries({ queryKey: ['rafiq_family_llm'] })]);
+    } catch { /* the switch shows the stored value again */ } finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <Text style={styles.sectionTitle}>{t('settings.rafiqFamily.title')}</Text>
+      <SwitchRow label={t('settings.rafiqFamily.toggle')} value={st.data.rafiq_family_chat_enabled}
+        onValueChange={(v) => { if (!busy) void set(v); }} />
+      <Text style={styles.body}>{t('settings.rafiqFamily.help')}</Text>
     </Card>
   );
 }

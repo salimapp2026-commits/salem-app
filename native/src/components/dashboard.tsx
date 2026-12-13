@@ -21,8 +21,7 @@ import { Feather } from '@react-native-vector-icons/feather';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { SosButton } from '@/components/SosButton';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
-import { colors, radius, shadow, space, type } from '@/theme/tokens';
-import { DashboardIcon, HomeIcon, MapPinIcon } from '@/components/icons';
+import { colors, fontFor, radius, shadow, space, type } from '@/theme/tokens';
 import { t as tr } from '@/lib/i18n';
 
 /** Indigo top bar: salem wordmark, SOS pill, notification bell. */
@@ -269,18 +268,25 @@ export function FilterChips<T extends string>({
   );
 }
 
-export type TabKey = 'home' | 'rafiq' | 'map' | 'more';
+export type TabKey = 'home' | 'rafiq' | 'circle' | 'map' | 'more';
 
-/** Tabs per role (founder, 2026-10-31): caregivers keep Location; elders and
- *  doctors have no Location tab (doctors never see location). */
+/** Tabs per role. Figma "Main navigation": Home · Rafiq AI · Care Circle · Settings.
+ *  Caregivers keep Location (founder, 2026-10-31; not in the frame). Elders get Care
+ *  Circle with their own circle screen (frame 187:780); doctors have no circle tab.
+ *  "Settings" (key 'more') opens the More menu, which holds Settings and the rest. */
 export const TABS_FOR: Record<'elder' | 'family' | 'doctor', TabKey[]> = {
-  elder: ['home', 'rafiq', 'more'],
-  family: ['home', 'rafiq', 'map', 'more'],
+  elder: ['home', 'rafiq', 'circle', 'more'],
+  family: ['home', 'rafiq', 'circle', 'map', 'more'],
   doctor: ['home', 'rafiq', 'more'],
 };
 
-/** Bottom tab bar on the indigo field (Figma "Tab Bar": 8/24 padding, 64×44 items,
- *  white icons, unselected at 50 %, the flame for Rafiq, hairline shadow above). */
+const TAB_ICON: Record<TabKey, React.ComponentProps<typeof Feather>['name']> = {
+  home: 'home', rafiq: 'message-circle', circle: 'users', map: 'map-pin', more: 'settings',
+};
+
+/** Bottom tab bar (Figma "Main navigation", 187:2797): white, 10/10/14 padding, items
+ *  share the width 4 apart, 8 padding, radius 12; the open tab on #e8eaf6 with a bold
+ *  navy label, the others slate; icon 24 over an 11 label. */
 export function TabBar({
   active,
   onSelect,
@@ -290,34 +296,49 @@ export function TabBar({
   onSelect: (key: TabKey) => void;
   tabs?: TabKey[];
 }) {
-  const label: Record<TabKey, string> = { home: tr('tab.home'), rafiq: tr('tab.rafiq'), map: tr('tab.location'), more: tr('tab.more') };
+  const label: Record<TabKey, string> = {
+    home: tr('tab.home'), rafiq: tr('tab.rafiqAi'), circle: tr('tab.circle'), map: tr('tab.location'), more: tr('tab.settings'),
+  };
   return (
     <SafeAreaView edges={['bottom']} style={[styles.tabBar, shadow.tabBar]}>
-      <View style={styles.tabRow}>
+      <View style={styles.tabRow} accessibilityRole="tablist">
         {tabs.map((key) => {
           const on = key === active;
-          const op = on ? 1 : 0.5;
+          const ink = on ? colors.tabInkOn : colors.tabInk;
           return (
             <Pressable
               key={key}
               onPress={() => onSelect(key)}
-              style={styles.tab}
+              style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && !on && { backgroundColor: colors.tabPressed }]}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
+              aria-selected={on}
               accessibilityLabel={label[key]}
             >
-              {key === 'home' ? <HomeIcon opacity={op} /> : null}
-              {key === 'map' ? <MapPinIcon opacity={op} /> : null}
-              {key === 'more' ? <DashboardIcon opacity={op} /> : null}
-              {key === 'rafiq' ? (
-                <Image source={require('@/assets/brand/tab-rafiq.png')} style={[styles.tabFlame, { opacity: op }]} />
-              ) : null}
+              <Feather name={TAB_ICON[key]} size={24} color={ink} />
+              <Text numberOfLines={1} style={[styles.tabLabel, { color: ink, fontFamily: fontFor(on ? 700 : 500) }]}>{label[key]}</Text>
             </Pressable>
           );
         })}
       </View>
     </SafeAreaView>
   );
+}
+
+/** The tab bar for any screen outside the three homes (e.g. Medicines, which shows it in
+ *  its frame): the signed-in role's tabs and where each one goes, the same routes the
+ *  homes and More menus use. */
+export function RoleTabBar({ active = 'home' }: { active?: TabKey }) {
+  const router = useRouter();
+  const bucket = bucketForRole(useAuthStore((s) => s.role)) ?? 'family';
+  const onSelect = (key: TabKey) => {
+    if (key === 'home') router.push(bucket === 'elder' ? '/(elder)' : bucket === 'doctor' ? '/(doctor)' : '/(family)');
+    if (key === 'rafiq') router.push('/rafiq-chat');
+    if (key === 'circle') router.push(bucket === 'elder' ? '/(elder)/circle' : '/(family)/circle');
+    if (key === 'map') router.push('/location');
+    if (key === 'more') router.push(bucket === 'elder' ? '/(elder)/more' : bucket === 'doctor' ? '/settings' : '/(family)/more');
+  };
+  return <TabBar active={active} onSelect={onSelect} tabs={TABS_FOR[bucket]} />;
 }
 
 /** Indigo field every Figma screen sits on. Wrap a whole route in this. */
@@ -553,14 +574,9 @@ const styles = StyleSheet.create({
   filterChipText: { fontFamily: type.cardBody.fontFamily, fontSize: 13, color: colors.textInverse },
   filterChipTextOn: { color: colors.primary },
 
-  tabBar: { backgroundColor: colors.primary },
-  tabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.l,
-    paddingVertical: space.s,
-  },
-  tab: { width: 64, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabFlame: { width: 34, height: 30, resizeMode: 'contain' },
+  tabBar: { backgroundColor: colors.surface },
+  tabRow: { flexDirection: 'row', gap: 4, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 10 },
+  tab: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 12 },
+  tabOn: { backgroundColor: colors.tabOn },
+  tabLabel: { fontSize: 11, lineHeight: 14 },
 });

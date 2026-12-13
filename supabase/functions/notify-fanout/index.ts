@@ -29,6 +29,9 @@
 //   • buttons, extra_data, ttl_seconds → see _shared/pushPayload.ts
 //
 // v8: accepts OneSignal's newer App API keys ("Key …") as well as the old ("Basic …").
+//
+// v9 (Rafiq actions, step34e) — also optional:
+//   • recipients: 'user', user_id → that one member, only if active in this elder's circle
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bodyFor, isAlertLocation, locationAllowed } from '../_shared/alertLocation.ts';
@@ -91,6 +94,7 @@ Deno.serve(async (req) => {
     const texts: Texts | null = body.texts?.en && body.texts?.ar ? body.texts : null;
     const routeTrend = body.recipients === 'trend';
     const toElder = body.recipients === 'elder';
+    const toUser = body.recipients === 'user' && typeof body.user_id === 'string' ? body.user_id as string : null;
     const buttons = isButtons(body.buttons) ? body.buttons : null;
     const extraData = body.extra_data && typeof body.extra_data === 'object' ? body.extra_data as Record<string, unknown> : null;
     const ttlSeconds = typeof body.ttl_seconds === 'number' ? body.ttl_seconds : null;
@@ -105,7 +109,19 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE);
 
-    const { data: recipientRows, error: recErr } = toElder
+    const { data: recipientRows, error: recErr } = toUser
+      // v9: one named member (a message the elder sent through Rafiq) — only if they are
+      // active in this elder's circle.
+      ? await admin.from('care_circle_members')
+        .select('user_id, member_role, care_circles!inner(elder_id)')
+        .eq('care_circles.elder_id', elder_id).eq('user_id', toUser).eq('status', 'active').limit(1)
+        .then(async ({ data, error }) => {
+          const m = (data ?? [])[0] as { user_id: string; member_role: string } | undefined;
+          if (error || !m) return { data: [], error };
+          const { data: p } = await admin.from('profiles').select('preferred_locale').eq('id', m.user_id).maybeSingle();
+          return { data: [{ user_id: m.user_id, member_role: m.member_role, locale: (p?.preferred_locale as string | null) ?? null }], error: null };
+        })
+      : toElder
       ? await admin.from('profiles').select('id, preferred_locale').eq('id', elder_id)
         .then(({ data, error }) => ({
           data: (data ?? []).map((p: { id: string; preferred_locale: string | null }) =>
@@ -260,7 +276,7 @@ Deno.serve(async (req) => {
     return json({
       recipients_count: recipients.length,
       onesignal_configured: oneSignalReady,
-      routing: toElder ? 'elder' : routeTrend ? 'trend' : 'alert',
+      routing: toUser ? 'user' : toElder ? 'elder' : routeTrend ? 'trend' : 'alert',
       results,
     });
   } catch (e) {

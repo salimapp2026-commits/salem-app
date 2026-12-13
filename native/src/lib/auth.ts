@@ -4,7 +4,9 @@
 // signUp returns a 200 with `data.user.identities.length === 0` instead of a
 // hard error, to prevent email enumeration. We turn that into a real error so
 // the UI can route the user to sign-in instead of silently dropping them.
-import { supabase } from '@/lib/supabase';
+import { privacyMeta } from '@/lib/privacyConsent';
+import { Linking } from 'react-native';
+import { enabledProviders, supabase } from '@/lib/supabase';
 
 export class EmailAlreadyRegisteredError extends Error {
   code = 'email_already_registered' as const;
@@ -17,6 +19,27 @@ export class EmailAlreadyRegisteredError extends Error {
 // Where Supabase sends the user after a confirmation / reset email: the
 // salem:// deep link (registered in Info.plist and AndroidManifest.xml). It
 // must also be in Supabase Auth → URL configuration → Redirect URLs.
+/** A sign-in method that is not switched on in Supabase yet (Google / Apple need their keys). */
+export class ProviderOffError extends Error {
+  constructor(public provider: string) {
+    super(`provider_off_${provider}`);
+  }
+}
+
+/** Google / Apple sign-in: opens the provider's page in the browser; it comes back to
+ *  salem://auth-callback, which lib/authLink.ts turns into a session. New accounts are
+ *  asked to agree to the privacy policy by the agree-once gate after they sign in. */
+export async function signInWithProvider(provider: 'google' | 'apple'): Promise<void> {
+  if (!(await enabledProviders()).includes(provider)) throw new ProviderOffError(provider);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: authRedirectTo(), skipBrowserRedirect: true },
+  });
+  if (error) throw error;
+  if (!data?.url) throw new Error('oauth_no_url');
+  await Linking.openURL(data.url);
+}
+
 export function authRedirectTo(): string {
   return 'salem://auth-callback';
 }
@@ -51,6 +74,8 @@ export async function signUpWithEmail(params: {
       emailRedirectTo: authRedirectTo(),
       data: {
         display_name: params.displayName,
+        // The sign-up screen's required privacy tick (src/lib/privacyConsent.ts).
+        ...privacyMeta(),
         // Forwarded into handle_new_user → profiles.timezone / preferred_locale.
         // Sending these explicitly avoids relying on the column-level defaults
         // and respects whatever the device is set to.

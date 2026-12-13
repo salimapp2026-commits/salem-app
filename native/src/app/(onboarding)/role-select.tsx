@@ -12,7 +12,8 @@ import { Feather } from '@react-native-vector-icons/feather';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore, type AppRole } from '@/stores/authStore';
 import { confirm } from '@/lib/confirm';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fontFor, space } from '@/theme/tokens';
+import { UserRoundIcon } from '@/components/icons';
 import { t } from '@/lib/i18n';
 
 type Choice = {
@@ -92,13 +93,21 @@ export default function RoleSelect() {
     if (!useAuthStore.getState().roleChosen) router.replace('/');
   };
 
+  // The frame's language row. The app ships in English for now (LOCALE_PINNED in i18n),
+  // so English is the selected one and Arabic says it is on the way, never a dead switch.
+  const [langNote, setLangNote] = useState(false);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={onBack} hitSlop={12} style={styles.back} accessibilityLabel={t('common.back')}>
+        {/* Not in the frame, kept: onboarding has no "back", so this signs out. */}
+        <Pressable onPress={onBack} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel={t('common.signOut')}>
           <Feather name="log-out" size={20} color={colors.onPrimaryMuted} />
         </Pressable>
 
+        {/* Figma 187:1864, from the top of the screen: wordmark 229 × 83 at (81, 81),
+            tagline at 159, section label at 241, cards from 303 (x 16, 359 wide, 20 apart),
+            question at 675, language row at 724. */}
         <Image
           source={require('@/assets/brand/wordmark-white.png')}
           style={styles.wordmark}
@@ -114,12 +123,12 @@ export default function RoleSelect() {
               key={c.value}
               onPress={() => choose(c.value)}
               disabled={!!busy}
-              style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}
+              style={({ pressed }) => [styles.card, c.value === 'elder' ? styles.cardTop : null, pressed && { opacity: 0.92 }]}
               accessibilityRole="button"
-              accessibilityLabel={c.label}
+              accessibilityLabel={c.description ? `${c.label}. ${c.description}` : c.label}
             >
               <View style={styles.iconCircle}>
-                <Feather name="user" size={32} color={colors.textInverse} />
+                <UserRoundIcon size={32} />
               </View>
               <View style={styles.cardText}>
                 <Text style={[styles.cardTitle, { color: c.titleColor }]}>{c.label}</Text>
@@ -136,6 +145,18 @@ export default function RoleSelect() {
           ))}
         </View>
 
+        <Text style={styles.question}>How would you like to use Salem?</Text>
+        <View style={styles.langRow}>
+          <View style={[styles.lang, styles.langOn]} accessibilityRole="radio" accessibilityState={{ selected: true }} aria-checked>
+            <Text style={styles.langOnText}>English ✓</Text>
+          </View>
+          <Pressable onPress={() => setLangNote(true)} style={styles.lang} accessibilityRole="radio"
+            accessibilityState={{ selected: false }} aria-checked={false} accessibilityLabel="العربية">
+            <Text style={styles.langText}>العربية</Text>
+          </Pressable>
+        </View>
+        {langNote ? <Text style={styles.langNote} accessibilityLiveRegion="polite">{t('role.arabicSoon')}</Text> : null}
+
         <Text style={styles.permanentNote}>
           You can only choose once. To use Salem in a different role later,
           sign out and create a new account.
@@ -149,56 +170,50 @@ export default function RoleSelect() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.primary },
-  scroll: { paddingHorizontal: space.l, paddingBottom: space.xl, alignItems: 'center' },
-  back: { alignSelf: 'flex-start', padding: space.s },
-  wordmark: { width: 200, height: 72, marginTop: space.s },
+  // The safe area gives the first 47; everything below is placed to the frame.
+  scroll: { paddingBottom: space.xl },
+  back: { position: 'absolute', left: 16, top: 4, padding: space.s, zIndex: 1 },
+  wordmark: { width: 229, height: 83, marginTop: 34, marginLeft: 81 },
   tagline: {
-    ...type.body,
-    fontFamily: type.subtitle.fontFamily,
-    color: colors.onPrimaryMuted,
-    textAlign: 'center',
-    marginTop: space.s,
+    width: 280, alignSelf: 'center', marginTop: -5,
+    fontFamily: fontFor(500), fontSize: 16, lineHeight: 19, color: colors.onPrimaryMuted, textAlign: 'center',
   },
   sectionLabel: {
-    fontFamily: type.subtitle.fontFamily,
-    fontSize: 15,
-    color: colors.onPrimaryMuted,
-    textAlign: 'center',
-    marginTop: space.xl,
-    marginBottom: space.m,
+    marginTop: 44, marginLeft: 27, width: 359,
+    fontFamily: fontFor(600), fontSize: 15, lineHeight: 18, color: colors.onPrimaryMuted, textAlign: 'center',
   },
-  list: { alignSelf: 'stretch', gap: 20 },
+  list: { marginTop: 44, marginLeft: 16, width: 359, gap: 20 },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    backgroundColor: colors.surface,
-    borderRadius: radius.s,
-    padding: space.l,
+    flexDirection: 'row', alignItems: 'center', gap: 16,
+    backgroundColor: colors.surface, borderRadius: 8, padding: 24,
   },
+  cardTop: { alignItems: 'flex-start' },
   iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent,
+    alignItems: 'center', justifyContent: 'center',
   },
-  cardText: { flex: 1, gap: 4 },
-  cardTitle: { fontFamily: type.title.fontFamily, fontSize: 18 },
-  cardDesc: { fontFamily: type.cardBody.fontFamily, fontSize: 13, color: colors.textSecondary },
+  cardText: { flex: 1, minWidth: 0, gap: 4 },
+  cardTitle: { fontFamily: fontFor(700), fontSize: 18, lineHeight: 22 },
+  cardDesc: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 16, color: '#666666' },
+  question: {
+    marginTop: 16, width: 382, alignSelf: 'flex-end', marginRight: 30,
+    fontFamily: fontFor(700), fontSize: 20, lineHeight: 33, color: colors.textInverse, textAlign: 'right',
+  },
+  langRow: { flexDirection: 'row', gap: 12, marginTop: 16, marginLeft: 17, width: 358 },
+  lang: {
+    flex: 1, minHeight: 52, borderRadius: 16, backgroundColor: colors.surface,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  langOn: { backgroundColor: '#eeedfc', borderWidth: 2, borderColor: colors.primary },
+  langText: { fontFamily: fontFor(400), fontSize: 16, lineHeight: 26, color: '#20243c' },
+  langOnText: { fontFamily: fontFor(700), fontSize: 17, lineHeight: 28, color: colors.primary },
+  langNote: {
+    marginTop: 8, marginHorizontal: 17, fontFamily: fontFor(400), fontSize: 14, lineHeight: 20,
+    color: colors.onPrimaryMuted, textAlign: 'center',
+  },
   permanentNote: {
-    fontFamily: type.caption.fontFamily,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.onPrimaryMuted,
-    textAlign: 'center',
-    marginTop: space.l,
+    marginTop: space.l, marginHorizontal: 24,
+    fontFamily: fontFor(400), fontSize: 13, lineHeight: 18, color: colors.onPrimaryMuted, textAlign: 'center',
   },
-  error: {
-    ...type.body,
-    color: colors.textInverse,
-    textAlign: 'center',
-    marginTop: space.m,
-  },
+  error: { fontFamily: fontFor(400), fontSize: 15, lineHeight: 22, color: colors.textInverse, textAlign: 'center', marginTop: space.m, marginHorizontal: 24 },
 });

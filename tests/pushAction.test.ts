@@ -28,6 +28,13 @@ describe('push taps', () => {
     expect(pushAction({ source_kind: 'rafiq', kind: 'low_mood' }, null)).toEqual({ kind: 'open_home' });
     expect(pushAction({ source_kind: 'rafiq' }, null)).toEqual({ kind: 'open_alerts' });
   });
+  it('step34e: Rafiq\'s server check-in, a caregiver\'s message in Rafiq, a message sent through Rafiq, a new medicine', () => {
+    expect(pushAction({ source_kind: 'rafiq', screen: 'rafiq-chat', kind: 'checkin' }, null)).toEqual({ kind: 'open_rafiq' });
+    expect(pushAction({ source_kind: 'rafiq', screen: 'rafiq-chat' }, null)).toEqual({ kind: 'open_rafiq' });   // pushes sent before the kind was added
+    expect(pushAction({ source_kind: 'rafiq', kind: 'relay' }, null)).toEqual({ kind: 'open_rafiq' });
+    expect(pushAction({ source_kind: 'rafiq', kind: 'message' }, null)).toEqual({ kind: 'open_messages' });
+    expect(pushAction({ source_kind: 'rafiq', kind: 'medicine_added' }, null)).toEqual({ kind: 'open_home' });
+  });
   it('every other push opens the alerts, as before', () => {
     expect(pushAction({ source_kind: 'sos' }, null)).toEqual({ kind: 'open_alerts' });
     expect(pushAction(null, 'taken')).toEqual({ kind: 'open_alerts' });

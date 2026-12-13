@@ -30,3 +30,13 @@ export const supabase = createClient(url, anonKey, {
     detectSessionInUrl: false,
   },
 });
+
+/** Sign-in methods switched on for this project (Supabase's public auth settings), e.g.
+ *  ['email'] or ['email', 'google']. Lets the Google / Apple buttons say plainly when a
+ *  method is not switched on yet instead of opening an error page. */
+export async function enabledProviders(): Promise<string[]> {
+  const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } });
+  if (!res.ok) throw new Error(`auth_settings_${res.status}`);
+  const body = (await res.json()) as { external?: Record<string, boolean> };
+  return Object.entries(body.external ?? {}).filter(([, on]) => on).map(([k]) => k);
+}

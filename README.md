@@ -41,7 +41,7 @@ the database with row-level security, not only in the app.
   elder feels, and reads its messages aloud. If the elder answers "Not good", the
   family gets one message that day; the elder can turn this off. Crisis words show
   help numbers and alert the family.
-- **Rafiq chat** (off until the person turns it on): the elder writes to Rafiq in
+- **Rafiq chat** (invited test accounts only for now, and off until the person turns it on): the elder writes to Rafiq in
   Arabic or English, asks about their own medicines and readings, and can send a
   photo. Rafiq gives food ideas and food plans that take the health history into
   account, and gives a careful first reading of a lab result or an X-ray that never
@@ -134,14 +134,14 @@ The band firmware runs on real hardware: heart rate, skin temperature, motion
 and fall detection, GPS and the SOS button all work, and the band sends its data
 and SOS alerts to a phone over Bluetooth. The app can now connect to it.
 
-The code here is **0.9.19** (December 2026), with the new screen design. It is newer
-than the APK below.
+The code here and the APK below are the same version, **0.9.19** (December 2026), with
+the new screen design. Rafiq chat is open to invited test accounts only for now.
 
 ## Download the APK
 
 **[Download Salem for Android (APK)](https://github.com/salimapp2026-commits/salem-app/releases/latest/download/Salem.apk)**
 
-This link always gets the newest published version (now **0.9.3-beta**). Every version,
+This link always gets the newest published version (now **0.9.19-beta**). Every version,
 with its SHA-256 checksum and install steps, is on the
 [Releases](https://github.com/salimapp2026-commits/salem-app/releases) page.
 

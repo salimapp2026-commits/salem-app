@@ -114,6 +114,14 @@ export function elderStats(input: {
   };
 }
 
+/** How many of the home's stat cards share a line. A tablet fits them all on one. On a phone:
+ *  a third of the row each, as in the frames, but four cards go two by two, so the fourth is
+ *  never alone on a second line (founder, 2026-12-14). */
+export function statColumns(cards: number, rowWidth: number): number {
+  if (rowWidth > 500) return cards;
+  return cards === 4 ? 2 : 3;
+}
+
 /** Heights (px) of the mini chart's bars: 8–28 like the design, scaled to the readings. */
 export function barHeights(values: number[], min = 8, max = 28): number[] {
   if (!values.length) return [];

@@ -7,7 +7,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { ActivityIcon, CircleXIcon, HeartPulseIcon } from '@/components/icons';
-import { type BandBadge, barHeights, type ElderStats } from '@/lib/elderHome';
+import { type BandBadge, barHeights, type ElderStats, statColumns } from '@/lib/elderHome';
 import { formatClock, formatDate, formatNumber, t, tf } from '@/lib/i18n';
 import { colors, radius, statType, textStyle } from '@/theme/tokens';
 
@@ -26,18 +26,16 @@ export function bandLine(b: BandBadge): string {
 /** side: the row's padding at each edge (elder frame 13, caregiver frame 20).
  *  onHeartRate: the heart-rate card opens Heart Rate Trends; onActivity: the activity card, Activity Trends. stepGoal: "Goal: 4k steps"
  *  under the steps (caregiver frame 187:123) instead of "Steps today". */
-// The cards are a third of the row: their big numbers and labels keep the frame's size
+// The cards are a third or half of the row: their big numbers and labels keep the frame's size
 // (a number broken over two lines is harder to read than a smaller one).
 export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal = false }: {
   stats: ElderStats | null; side: number; onHeartRate?: () => void; onActivity?: () => void; stepGoal?: boolean;
 }) {
-  // A third of the row each, as in the frames, measured from the row itself (the window
-  // until the first layout); a hidden pressure card leaves the others that wide.
+  // Measured from the row itself (the window until the first layout).
   const { width } = useWindowDimensions();
   const [rowW, setRowW] = useState<number | null>(null);
-  // A tablet's row is wide enough for the cards there are to fill it.
   const row = rowW ?? Math.min(width, 480);
-  const n = row > 500 ? 2 + (s?.pressure ? 1 : 0) + (s?.skinTemp ? 1 : 0) : 3;
+  const n = statColumns(2 + (s?.pressure ? 1 : 0) + (s?.skinTemp ? 1 : 0), row);
   const w = Math.max(100, Math.floor((row - 2 * side - 12 * (n - 1)) / n * 10) / 10);
   return (
     <View style={[styles.row, { paddingStart: side, paddingEnd: side }]} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>

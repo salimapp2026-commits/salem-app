@@ -100,7 +100,7 @@ describe('caregiver home: adherence today', () => {
 });
 
 // founder, 2026-12-03: a band heart rate received over Bluetooth shows on the elder's card at once.
-import { withLiveHeartRate } from '../native/src/lib/elderHome';
+import { statColumns, withLiveHeartRate } from '../native/src/lib/elderHome';
 describe('withLiveHeartRate', () => {
   const base = { heartRate: { bpm: 70, bars: [68, 70], at: '2026-12-03T09:56:00.000Z' }, pressure: null, steps: null, band: { kind: 'none' as const } };
   it('a newer live reading replaces the number and joins the bars', () => {
@@ -127,5 +127,14 @@ describe('elderDoses: checklist details (Figma 187:1234)', () => {
     ], NOW2);
     expect(r.doses[0]).toMatchObject({ notes: '1 tablet after breakfast', takenAt: '2026-11-04T08:05:00Z', state: 'taken' });
     expect(r.doses[1]).toMatchObject({ notes: null, takenAt: null, state: 'later' });
+  });
+});
+
+describe('statColumns', () => {
+  it('a phone puts four cards two by two, and two or three on one line', () => {
+    expect([2, 3, 4].map((n) => statColumns(n, 360))).toEqual([3, 3, 2]);
+  });
+  it('a tablet keeps them all on one line', () => {
+    expect([2, 3, 4].map((n) => statColumns(n, 800))).toEqual([2, 3, 4]);
   });
 });

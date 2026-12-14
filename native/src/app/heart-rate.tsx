@@ -14,7 +14,7 @@ import { Feather } from '@react-native-vector-icons/feather';
 import { FieldScreen, RoleTabBar } from '@/components/dashboard';
 import { SosButton } from '@/components/SosButton';
 import { supabase } from '@/lib/supabase';
-import { CONNECTED_MS, GAP_MS, type HrRow, type Range, type StepSummary, rangeStart, summarize, summarizeSteps } from '@/lib/heartRate';
+import { CONNECTED_MS, type HrRow, type Range, type StepSummary, rangeStart, summarize, summarizeSteps } from '@/lib/heartRate';
 import { circleDoctor } from '@/lib/medicines';
 import { openConversationWith } from '@/lib/messages';
 import { formatClock, formatNumber, isolate, t, tf } from '@/lib/i18n';
@@ -132,11 +132,11 @@ export function TrendsScreen({ metric }: { metric: 'heart_rate' | 'steps' }) {
     const xy = (p: { t: number; v: number }) => `${(((p.t - s.from!) / span) * (plotW - 4) + 2).toFixed(1)},${(PLOT_H - ((p.v - s.bottom) / h) * PLOT_H).toFixed(1)}`;
     const out: string[][] = [[]];
     s.points.forEach((p, i) => {
-      if (i > 0 && p.t - s.points[i - 1].t > (st?.pointGapMs ?? GAP_MS[range])) out.push([]);
+      if (i > 0 && (st ? p.t - s.points[i - 1].t > st.pointGapMs : p.gap)) out.push([]);
       out[out.length - 1].push(xy(p));
     });
     return out.filter((seg) => seg.length > 1).map((seg) => seg.join(' '));
-  }, [s, st, range, plotW]);
+  }, [s, st, plotW]);
 
   const [sharing, setSharing] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);

@@ -68,3 +68,19 @@ describe('summarize', () => {
     expect(summarize(twoHours, 'week').gaps).toBe(0);
   });
 });
+
+describe('the line breaks only where readings are missing', () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 10, 14) + h * 3600_000).toISOString();
+  const hourly = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => ({ value_numeric: 60 + (i % 24), captured_at: at(from + i) }));
+
+  it('joins a month and a week of hourly readings into one line', () => {
+    expect(summarize(hourly(0, 30 * 24), 'month').points.filter((p) => p.gap)).toEqual([]);
+    expect(summarize(hourly(0, 7 * 24), 'week').points.filter((p) => p.gap)).toEqual([]);
+  });
+
+  it('still breaks it at a real gap, once', () => {
+    const s = summarize([...hourly(0, 10 * 24), ...hourly(12 * 24, 30 * 24)], 'month');
+    expect(s.gaps).toBe(1);
+    expect(s.points.filter((p) => p.gap)).toHaveLength(1);
+  });
+});

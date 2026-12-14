@@ -31,8 +31,10 @@ export type HrSummary = {
   last: { value: number; at: string; source: string | null } | null;
   low: { value: number; at: string } | null;
   high: { value: number; at: string } | null;
-  /** Bucket averages in time order; t in ms. */
-  points: { t: number; v: number }[];
+  /** Bucket averages in time order; t in ms. gap: readings are missing somewhere since the
+   *  point before, so the line breaks here. (Not judged from the points' own spacing: a month's
+   *  points are 12 hours apart even when no reading is missing.) */
+  points: { t: number; v: number; gap?: boolean }[];
   /** The chart's top line, e.g. 100 (bpm): the highest reading rounded up to the next 10. */
   top: number;
   /** The chart's bottom line: the lowest reading rounded down to the next 10. */
@@ -72,15 +74,18 @@ export function summarize(rows: HrRow[], range: Range): HrSummary {
   const sums = new Array<number>(n).fill(0);
   const counts = new Array<number>(n).fill(0);
   const times = new Array<number>(n).fill(0);
-  for (const r of good) {
+  const broken = new Array<boolean>(n).fill(false);
+  for (let k = 0; k < good.length; k++) {
+    const r = good[k];
     const i = Math.min(n - 1, Math.floor(((r.t - from) / span) * n));
     sums[i] += r.v;
     counts[i]++;
     times[i] += r.t;
+    if (k > 0 && r.t - good[k - 1].t > GAP_MS[range]) broken[i] = true;
   }
   const points = sums
-    .map((s, i) => (counts[i] ? { t: Math.round(times[i] / counts[i]), v: Math.round(s / counts[i]) } : null))
-    .filter((p): p is { t: number; v: number } => p !== null);
+    .map((s, i) => (counts[i] ? { t: Math.round(times[i] / counts[i]), v: Math.round(s / counts[i]), ...(broken[i] ? { gap: true } : {}) } : null))
+    .filter((p): p is { t: number; v: number; gap?: boolean } => p !== null);
 
   const top = Math.max(10, Math.ceil(high.v / 10) * 10 + (high.v % 10 === 0 ? 10 : 0));
   const bottom = Math.max(0, Math.floor(low.v / 10) * 10 - (low.v % 10 === 0 ? 10 : 0));

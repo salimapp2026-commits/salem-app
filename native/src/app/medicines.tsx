@@ -14,7 +14,8 @@
 // picker for caretakers, Stop, and the add-a-medicine form (now with "How to take it").
 // The minutes shown are the server's (medicine_reminder_rules), never fixed text.
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty, FieldScreen, RoleTabBar, SubHeader } from '@/components/dashboard';

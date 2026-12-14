@@ -6,7 +6,8 @@
 // a "parent" code lets that child into their own circle. Wrong codes count on the
 // server (5 per 15 minutes).
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';

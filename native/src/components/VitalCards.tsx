@@ -4,7 +4,8 @@
 // "Normal" judgement, no step goal.
 import { Feather } from '@react-native-vector-icons/feather';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/Text';
 import { ActivityIcon, CircleXIcon, HeartPulseIcon } from '@/components/icons';
 import { type BandBadge, barHeights, type ElderStats } from '@/lib/elderHome';
 import { formatClock, formatDate, formatNumber, t, tf } from '@/lib/i18n';
@@ -25,6 +26,8 @@ export function bandLine(b: BandBadge): string {
 /** side: the row's padding at each edge (elder frame 13, caregiver frame 20).
  *  onHeartRate: the heart-rate card opens Heart Rate Trends; onActivity: the activity card, Activity Trends. stepGoal: "Goal: 4k steps"
  *  under the steps (caregiver frame 187:123) instead of "Steps today". */
+// The cards are a third of the row: their big numbers and labels keep the frame's size
+// (a number broken over two lines is harder to read than a smaller one).
 export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal = false }: {
   stats: ElderStats | null; side: number; onHeartRate?: () => void; onActivity?: () => void; stepGoal?: boolean;
 }) {
@@ -38,7 +41,7 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       <StatCard w={w} label={t('eh.hr')} icon={<HeartPulseIcon />} onPress={onHeartRate}>
         {s?.heartRate ? (
           <>
-            <Text style={styles.value}>{s.heartRate.bpm} bpm</Text>
+            <Text maxScale={1} style={styles.value}>{s.heartRate.bpm} bpm</Text>
             <View style={styles.bars}>
               {barHeights(s.heartRate.bars).map((h, i) => <View key={i} style={[styles.bar, { height: h }]} />)}
             </View>
@@ -47,13 +50,13 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       </StatCard>
       {s?.pressure ? (
         <StatCard w={w} label={t('eh.bp')} icon={<ActivityIcon />}>
-          <Text style={styles.value}>{s.pressure.systolic}/{s.pressure.diastolic}</Text>
+          <Text maxScale={1} style={styles.value}>{s.pressure.systolic}/{s.pressure.diastolic}</Text>
           <Text style={styles.hint} numberOfLines={1}>{tf('eh.measured', { time: shortWhen(s.pressure.at) })}</Text>
         </StatCard>
       ) : null}
       {s?.skinTemp ? (
         <StatCard w={w} label={t('eh.skin')} icon={<Feather name="thermometer" size={18} color={colors.accent} />}>
-          <Text style={styles.value}>{formatNumber(s.skinTemp.celsius)} °C</Text>
+          <Text maxScale={1} style={styles.value}>{formatNumber(s.skinTemp.celsius)} °C</Text>
           {/* The frame's pill ("Normal" there): here it says the reading is a beta feature, never a verdict. */}
           <Text style={styles.pill} numberOfLines={1} accessibilityLabel={t('band.betaTag')}>{t('eh.beta')}</Text>
         </StatCard>
@@ -61,7 +64,7 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       <StatCard w={w} label={t('eh.activity')} icon={<CircleXIcon />} onPress={onActivity}>
         {s?.steps !== null && s?.steps !== undefined ? (
           <>
-            <Text style={styles.value}>{formatNumber(s.steps)}</Text>
+            <Text maxScale={1} style={styles.value}>{formatNumber(s.steps)}</Text>
             <Text style={styles.hint}>{t(stepGoal ? 'eh.goal' : 'eh.stepsToday')}</Text>
           </>
         ) : <Text style={styles.hint}>{t('eh.noReading')}</Text>}
@@ -74,7 +77,7 @@ function StatCard({ label, icon, w, children, onPress }: { label: string; icon: 
   const body = (
     <>
       <View style={styles.titleRow}>
-        <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
+        <Text maxScale={1} style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
         {icon}
       </View>
       {children}

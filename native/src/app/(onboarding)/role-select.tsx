@@ -5,7 +5,8 @@
 // Persists the chosen role to profiles.role and refreshes the auth store so the
 // gate routes the user to the right dashboard.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from '@/navigation/router';
 import { Feather } from '@react-native-vector-icons/feather';
@@ -145,7 +146,7 @@ export default function RoleSelect() {
           ))}
         </View>
 
-        <Text style={styles.question}>How would you like to use Salem?</Text>
+        <Text maxScale={1.15} style={styles.question}>How would you like to use Salem?</Text>
         <View style={styles.langRow}>
           <View style={[styles.lang, styles.langOn]} accessibilityRole="radio" accessibilityState={{ selected: true }} aria-checked>
             <Text style={styles.langOnText}>English ✓</Text>

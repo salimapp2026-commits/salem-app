@@ -9,7 +9,8 @@
 // black Continue, "or", Continue with Google / Apple, and the terms line. Continue then
 // asks for what an account still needs (name, password twice, the privacy tick).
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import {
   AuthButton,
@@ -294,10 +295,10 @@ const styles = StyleSheet.create({
   copySub: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 21, color: colors.textInverse, textAlign: 'center' },
   inputButton: { gap: 16 },
   field: {
-    height: 40, backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.divider,
+    minHeight: 40, backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.divider,
     paddingHorizontal: 16, paddingVertical: 8, fontFamily: fontFor(400), fontSize: 14, color: colors.textPrimary,
   },
-  black: { height: 40, borderRadius: 8, backgroundColor: colors.authButton, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  black: { minHeight: 40, borderRadius: 8, backgroundColor: colors.authButton, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   blackText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: colors.textInverse },
   pressed: { opacity: 0.85 },
   startError: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: colors.textInverse, textAlign: 'center', marginTop: -8, marginBottom: -8 },
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   or: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 20, color: '#828282', textAlign: 'center' },
   socials: { gap: 8 },
   social: {
-    height: 40, borderRadius: 8, backgroundColor: '#eeeeee',
+    minHeight: 40, borderRadius: 8, backgroundColor: '#eeeeee',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
   socialText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 20, color: '#000000' },

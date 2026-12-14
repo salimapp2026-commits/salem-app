@@ -605,3 +605,79 @@ describe('step34e: Rafiq actions (drafts + relay)', () => {
     await as(null);
   });
 });
+
+describe('step37a: "did he eat?" — only after the elder\'s yes', () => {
+  const STEP37A = '20261214090000_step37a_rafiq_ate.sql';
+  const ate = async () => (await q<{ r: { shared: boolean; meals?: { food: string | null }[] } }>(`select public.rafiq_family_ate('${ELDER}') r`))[0].r;
+  let msg = '';
+  beforeAll(async () => {
+    await as(null);
+    await db.exec(migration(STEP37A));
+    await db.exec(migration(STEP37A)); // safe to apply twice
+  });
+  beforeEach(async () => {
+    await as(null);
+    await db.exec(`update public.profiles set rafiq_chat_enabled = true where id = '${ELDER}'`);
+    await db.exec(`update public.care_circle_members set can_read_health = true, status = 'active' where circle_id = '${CIRCLE}'`);
+    msg = (await q<{ id: string }>(`insert into public.rafiq_messages (elder_id, role, text) values ('${ELDER}', 'elder', 'كلت كشري') returning id`))[0].id;
+    await db.exec(`insert into public.rafiq_ate (elder_id, message_id, day, ate, food) values ('${ELDER}', '${msg}', (now() at time zone 'Africa/Cairo')::date, true, 'كشري')`);
+  });
+
+  it('not asked yet: not shared, even if a row exists', async () => {
+    await as(CARER);
+    expect(await ate()).toEqual({ shared: false });
+  });
+  it('only the elder can say yes', async () => {
+    await as(CARER);
+    expect(await fails('select public.set_rafiq_meals_sharing(true)')).toMatch(/elders only/);
+    await as(ELDER);
+    await q('select public.set_rafiq_meals_sharing(true)');
+    await as(null);
+    expect((await q<{ id: string }>(`select id from public.profiles where rafiq_meals_sharing`)).map((r) => r.id)).toEqual([ELDER]);
+  });
+  it('then a family member with the health permission reads the fact, not the message; doctors and others never', async () => {
+    await as(CARER);
+    expect((await ate()).meals).toMatchObject([{ food: 'كشري' }]);
+    expect(await q('select * from public.rafiq_messages')).toEqual([]);
+    for (const who of [DOCTOR, ELDER2]) { await as(who); expect(await fails(`select public.rafiq_family_ate('${ELDER}')`)).toMatch(/not allowed/); }
+    await as(null);
+    await db.exec(`update public.care_circle_members set can_read_health = false where user_id = '${CARER}' and circle_id = '${CIRCLE}'`);
+    await as(CARER);
+    expect(await fails(`select public.rafiq_family_ate('${ELDER}')`)).toMatch(/not allowed/);
+    await as(null);
+    await db.exec(`update public.care_circle_members set can_read_health = true where user_id = '${CARER}' and circle_id = '${CIRCLE}'`);
+  });
+  it('nobody reads or writes the table directly; anon runs nothing', async () => {
+    for (const who of [ELDER, CARER]) { await as(who); expect(await fails('select * from public.rafiq_ate')).toMatch(/permission denied/); }
+    await as(null);
+    await db.exec('set role anon');
+    expect(await fails(`select public.rafiq_family_ate('${ELDER}')`)).toMatch(/permission denied/);
+    expect(await fails('select public.set_rafiq_meals_sharing(true)')).toMatch(/permission denied/);
+    await db.exec('reset role');
+  });
+  it('chat switched off hides it; deleting the chat message deletes the fact; a no deletes them all', async () => {
+    const n = async () => { await as(null); return (await q<{ n: number }>('select count(*)::int n from public.rafiq_ate'))[0].n; };
+    await as(null);
+    await db.exec(`update public.profiles set rafiq_chat_enabled = false where id = '${ELDER}'`);
+    await as(CARER);
+    expect(await ate()).toEqual({ shared: false });
+    await as(null);
+    await db.exec(`update public.profiles set rafiq_chat_enabled = true where id = '${ELDER}'`);
+    await db.exec(`delete from public.rafiq_messages where id = '${msg}'`);
+    expect(await n()).toBe(0);
+    msg = (await q<{ id: string }>(`insert into public.rafiq_messages (elder_id, role, text) values ('${ELDER}', 'elder', 'x') returning id`))[0].id;
+    await db.exec(`insert into public.rafiq_ate (elder_id, message_id, day, ate) values ('${ELDER}', '${msg}', current_date, true)`);
+    await as(ELDER);
+    await q('select public.set_rafiq_meals_sharing(false)');
+    expect(await n()).toBe(0);
+    await as(CARER);
+    expect(await ate()).toEqual({ shared: false });
+    await as(null);
+  });
+  it('the question is an allowed draft kind; old kinds still are', async () => {
+    await as(null);
+    await db.exec(`update public.rafiq_actions set status = 'cancelled'`);
+    await db.exec(`insert into public.rafiq_actions (author_id, elder_id, kind) values ('${ELDER}', '${ELDER}', 'share_meals')`);
+    await db.exec(`insert into public.rafiq_actions (author_id, elder_id, kind) values ('${CARER}', '${ELDER}', 'add_meals')`);
+  });
+});

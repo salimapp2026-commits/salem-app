@@ -8,7 +8,8 @@
 //   ghostInverse — transparent, white label. The ghost for the indigo field;
 //                  a plain `ghost` there is invisible.
 //   danger       — destructive red.
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius, shadow, space, touch, type } from '@/theme/tokens';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'ghostInverse' | 'danger';

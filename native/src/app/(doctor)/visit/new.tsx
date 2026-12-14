@@ -12,7 +12,8 @@
 // On the web the picker uses an <input type="file"> via expo-image-picker
 // shim; on native it opens the photos sheet. Same call site either way.
 import { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { pickImages, readFileBytes } from '@/lib/pickImages';
 import { FieldScreen, SubHeader } from '@/components/dashboard';

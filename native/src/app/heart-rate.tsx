@@ -6,7 +6,8 @@
 // person still presses Send). Readings: `vitals` kind heart_rate, protected by RLS.
 // Rafiq never diagnoses; this screen only shows numbers and their times.
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useQuery } from '@tanstack/react-query';
 import Svg, { Line, Polyline } from 'react-native-svg';
 import { Feather } from '@react-native-vector-icons/feather';

@@ -13,8 +13,8 @@
 //     doesn't keep WRITTEN text; nothing sent is used for training.
 // Bump PRIVACY_VERSION whenever the meaning changes: everyone is asked again.
 
-export const PRIVACY_VERSION = '2026-12-10';
-export const PRIVACY_UPDATED = { en: '9 December 2026', ar: '٩ ديسمبر ٢٠٢٦' };
+export const PRIVACY_VERSION = '2026-12-14';
+export const PRIVACY_UPDATED = { en: '14 December 2026', ar: '١٤ ديسمبر ٢٠٢٦' };
 
 export type PolicySection = { en: { h: string; p: string[] }; ar: { h: string; p: string[] } };
 
@@ -58,6 +58,7 @@ export const POLICY: PolicySection[] = [
       '• Safety: if you tell Rafiq you are in danger, that you fell and are in pain, or that you have chest pain or can\'t breathe, or you send a photo of an injury, Rafiq alerts your family right away (with your location, if you turned location on).',
       '• Photos: Rafiq looks at each photo once. Most photos are deleted right after. For a photo of food or anything else that isn\'t medical, Rafiq keeps a short description of it and any words in it with your chat, so it can answer your follow-up questions; it is deleted with your chat. A lab result, an X-ray or a medical paper (a prescription, a doctor\'s letter or report, or a meter\'s screen) is kept in your medical file, and so is one a family member in your circle sends Rafiq about you (it says who sent it). Rafiq gives a careful first reading (for example, the values the lab marked high or low, or "this X-ray might show a possible break"), and compares a new lab result with your previous one: if the values are not better, it advises you to book a doctor visit — this is not a diagnosis, Rafiq never says a result is normal, and you should always go over it with your doctor. If you turned on "Let my family see the lab tests and X-rays I send", your main caregiver is told that a result arrived, and family members who are allowed to see your health can open it under "Lab results & X-rays". Your doctor doesn\'t see it there. Rafiq reads a medical paper for you in simple words; if the paper writes a diagnosis, Rafiq asks before adding it to your health history.',
       '• If you allow it, your family is told your mood and your plans — never your words.',
+      '• Eating: when you tell Rafiq you ate, Rafiq asks you once if it may tell your family when they ask. If you say yes, the family members allowed to see your health can ask Rafiq whether you ate, what and when (the last 7 days) — never your chat. Your doctor can\'t. To stop it and delete what was kept, write to Rafiq "don\'t tell my family what I eat".',
       '• Rafiq adds a medicine to your list, adds a diagnosis to your health history, or sends a message to someone in your circle only when you ask (or it asks you) and you press Yes. Your main caregiver is told when a medicine is added.',
       '• Rafiq ML, Salem\'s own program, checks your band readings for unusual changes. It runs on Salem\'s servers and uses no outside AI.',
       '• You can turn Rafiq\'s smart chat, mood sharing and photo sharing off at any time in Settings.',
@@ -70,6 +71,7 @@ export const POLICY: PolicySection[] = [
       '• الأمان: لو قلت لرفيق إنك في خطر، أو إنك وقعت وبتتوجع، أو إن عندك وجع في صدرك أو مش قادر تاخد نفسك، أو بعت صورة لإصابة، رفيق بيبلّغ أهلك على طول (ومعاها مكانك لو إنت مشغّله).',
       '• الصور: رفيق بيبص على كل صورة مرة واحدة. أغلب الصور بتتمسح على طول. لو الصورة لأكل أو لأي حاجة مش طبية، رفيق بيحتفظ بوصف قصير ليها وبالكلام المكتوب فيها مع الشات بتاعك، عشان يقدر يرد على أسئلتك بعدها؛ وبيتمسح مع الشات. نتيجة التحليل أو الأشعة أو الورقة الطبية (روشتة، أو جواب أو تقرير من الدكتور، أو شاشة جهاز قياس) بتتحفظ في ملفك الطبي، وكمان اللي حد من أهلك في الدايرة بيبعته لرفيق عنك (ومكتوب مين اللي بعته). رفيق بيدّي قراية أولية بحذر (زي القيم اللي المعمل علّم عليها عالي أو واطي، أو «الأشعة دي ممكن يكون فيها كسر»)، وبيقارن نتيجة التحليل الجديدة باللي قبلها: لو القيم مش أحسن، بينصحك تحجز ميعاد مع الدكتور — ده مش تشخيص، ورفيق عمره ما بيقول إن النتيجة طبيعية، ولازم دايماً تراجعها مع دكتورك. لو شغّلت «خلّي أهلي يشوفوا التحاليل والأشعة اللي ببعتها»، اللي بيرعاك الأساسي بيتبلّغ إن في نتيجة وصلت، واللي من أهلك مسموح لهم يشوفوا صحتك يقدروا يفتحوها من «التحاليل والأشعة». دكتورك مش بيشوفها هناك. رفيق بيقرالك الورقة الطبية بكلام بسيط، ولو مكتوب فيها تشخيص، بيسألك الأول قبل ما يضيفه لتاريخك الصحي.',
       '• لو سمحت بده، أهلك بيعرفوا حالتك المزاجية وخططك — عمرهم ما بيشوفوا كلامك.',
+      '• الأكل: لما تقول لرفيق إنك أكلت، بيسألك مرة لو يقدر يقول لأهلك لما يسألوا. لو وافقت، اللي من أهلك مسموح لهم يشوفوا صحتك يقدروا يسألوا رفيق أكلت ولا لأ، وإيه، وإمتى (آخر 7 أيام) — من غير الشات بتاعك. دكتورك مش بيقدر. عشان توقف ده وتمسح اللي اتحفظ، اكتب لرفيق «متقولش لأهلي أكلت إيه».',
       '• رفيق بيضيف دوا لقايمتك، أو تشخيص لتاريخك الصحي، أو بيبعت رسالة لحد في دايرتك، بس لما إنت تطلب (أو هو يسألك) وتدوس «أيوه». واللي بيرعاك الأساسي بيتبلّغ لما دوا يتضاف.',
       '• «رفيق ML»، برنامج «سَليم» نفسه، بيراجع قرايات السوار عشان يلاحظ أي تغيير مش معتاد. بيشتغل على سيرفرات «سَليم» ومش بيستخدم أي ذكاء اصطناعي من برّه.',
       '• تقدر تقفل دردشة رفيق الذكية ومشاركة المزاج ومشاركة الصور في أي وقت من الإعدادات.',

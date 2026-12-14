@@ -4,7 +4,8 @@
 // with "Later"), and from Settings / More afterwards. The elder edits their own; a primary
 // caretaker edits the elders they look after. Everyone else is told who can.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty, FieldScreen, SubHeader } from '@/components/dashboard';
 import { Button } from '@/components/Button';

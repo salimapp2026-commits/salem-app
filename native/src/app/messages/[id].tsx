@@ -13,10 +13,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useLocalSearchParams } from '@/navigation/router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FieldScreen, RoleTabBar } from '@/components/dashboard';
@@ -159,7 +158,7 @@ export default function MessageThread() {
           {whoLine ? <Text style={styles.whoLine} numberOfLines={2}>{whoLine}</Text> : null}
         </View>
         <View style={styles.whoAvatar}>
-          <Text style={styles.whoInitial}>{initialOf(others.data)}</Text>
+          <Text maxScale={1} style={styles.whoInitial}>{initialOf(others.data)}</Text>
         </View>
       </View>
       <KeyboardAvoidingView

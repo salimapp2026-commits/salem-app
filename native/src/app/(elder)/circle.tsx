@@ -1,6 +1,7 @@
 // The elder's Care Circle tab — Figma "Elder CareCircle" (187:780).
 //   back · wordmark · "Your Care Circle" · status badges (updated at · n members)
-//   the three-way circle card (same card as the elder home) · Call Caregiver / Call Doctor
+//   members list: Owner / Family / Doctor (14 Dec; it replaced the triangle, which stays on
+//   the elder home) · Call Caregiver / Call Doctor
 //   "You control who sees your data" + Manage sharing (scrolls to the switches)
 //   "Suggest sharing access": Band readings and Location during SOS are real switches on the
 //   family members' permission columns (can_read_health / can_read_location; the elder owns
@@ -10,25 +11,26 @@
 //   "Invite a member" → the add-a-member code screen.
 import { useRef, useState } from 'react';
 import { Feather } from '@react-native-vector-icons/feather';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/navigation/router';
 import { TabBar, TABS_FOR, type TabKey } from '@/components/dashboard';
 import { FrameHeader } from '@/components/FrameHeader';
 import { Toggle } from '@/components/Toggle';
-import { CareCircle } from '@/app/(elder)/index';
+import { MembersCard, type OverviewMember } from '@/components/CircleOverview';
 import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/confirm';
-import { useCircleCorners, useElderStats } from '@/lib/elderHomeData';
-import { useBand } from '@/lib/bandBle';
+import { useCircleCorners } from '@/lib/elderHomeData';
+import { useSelfProfile } from '@/lib/useSelfProfile';
 import { useAuthStore } from '@/stores/authStore';
-import { type BandBadge, type Member, dialable } from '@/lib/elderHome';
+import { type Member, dialable } from '@/lib/elderHome';
 import { FAMILY_ROLES, type CircleMember, type Sharing, sharing } from '@/lib/elderCircle';
 import { formatClock, t, tf } from '@/lib/i18n';
 import { colors, fontFor, radius } from '@/theme/tokens';
 
-type Row = CircleMember & { circle_id: string };
+type Row = CircleMember & { circle_id: string; profiles: { display_name: string | null } | null };
 
 export default function ElderCircleScreen() {
   const router = useRouter();
@@ -42,7 +44,7 @@ export default function ElderCircleScreen() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('care_circle_members')
-        .select('circle_id, user_id, member_role, can_read_health, can_read_location, care_circles!inner(elder_id)')
+        .select('circle_id, user_id, member_role, can_read_health, can_read_location, profiles:user_id(display_name), care_circles!inner(elder_id)')
         .eq('care_circles.elder_id', userId!)
         .eq('status', 'active');
       if (error) throw error;
@@ -50,12 +52,7 @@ export default function ElderCircleScreen() {
     },
   });
   const corners = useCircleCorners(userId);
-  const stats = useElderStats(userId);
-  const liveBandId = useBand((b) => b.deviceId);
-  const liveConn = useBand((b) => b.conn);
-  const band: BandBadge = liveBandId
-    ? (liveConn === 'connected' ? { kind: 'connected' } : { kind: 'silent' }) as BandBadge
-    : stats.data?.band ?? ({ kind: 'none' } as BandBadge);
+  const self = useSelfProfile();
 
   const set = useMutation({
     mutationFn: async (p: { column: 'can_read_health' | 'can_read_location'; value: boolean }) => {
@@ -81,8 +78,11 @@ export default function ElderCircleScreen() {
 
   return (
     <ElderCircleView
-      name={name}
-      band={band}
+      name={self.data?.display_name ?? name}
+      members={members.data?.map((m): OverviewMember => ({
+        user_id: m.user_id, member_role: m.member_role as OverviewMember['member_role'], name: m.profiles?.display_name ?? null,
+        can_read_health: m.can_read_health, can_read_location: m.can_read_location,
+      })) ?? null}
       caregiver={corners.data?.caregiver ?? null}
       doctor={corners.data?.doctor ?? null}
       share={members.data ? sharing(members.data) : null}
@@ -99,7 +99,8 @@ export default function ElderCircleScreen() {
 
 export type ElderCircleProps = {
   name: string | null;
-  band: BandBadge;
+  /** null while loading. */
+  members: OverviewMember[] | null;
   caregiver: Member | null;
   doctor: Member | null;
   /** null while loading. */
@@ -113,10 +114,9 @@ export type ElderCircleProps = {
   onTab: (key: TabKey) => void;
 };
 
-export function ElderCircleView({ name, band, caregiver, doctor, share, updatedAt, busy, onHealth, onLocation, onInvite, onBack, onTab }: ElderCircleProps) {
+export function ElderCircleView({ name, members, caregiver, doctor, share, updatedAt, busy, onHealth, onLocation, onInvite, onBack, onTab }: ElderCircleProps) {
   const scroll = useRef<ScrollView>(null);
   const [sharingY, setSharingY] = useState(0);
-  const [cardW, setCardW] = useState(0);
   const call = (phone: string | null) => phone && void Linking.openURL(`tel:${phone}`);
   const caregiverPhone = dialable(caregiver?.phone_e164);
   const doctorPhone = dialable(doctor?.phone_e164);
@@ -151,10 +151,9 @@ export function ElderCircleView({ name, band, caregiver, doctor, share, updatedA
           ) : null}
         </View>
 
-        <View style={styles.circleWrap} onLayout={(e) => setCardW(e.nativeEvent.layout.width)}>
-          {cardW ? <CareCircle band={band} caregiver={caregiver} doctor={doctor} width={cardW - 8} lineColor={NAVY} /> : <View style={styles.circleSpace} />}
-          <Text style={styles.caption}>{t('ec.caption')}</Text>
-        </View>
+        {members ? (
+          <MembersCard elderIsMe elderName={name?.trim() || t('co.owner')} members={members} myId={undefined} style={styles.members} />
+        ) : <View style={styles.membersSpace} />}
 
         <View style={styles.calls}>
           <Pressable disabled={!caregiverPhone} onPress={() => call(caregiverPhone)} style={({ pressed }) => [styles.callBtn, !caregiverPhone && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !caregiverPhone }}>
@@ -221,19 +220,18 @@ const styles = StyleSheet.create({
 
   // Frame 187:780: title Inter 700 36/1.6 at (23, 189); badges row at (18, 247).
   title: { marginLeft: 23, marginTop: 56, fontFamily: fontFor(700), fontSize: 36, lineHeight: 58, color: colors.textInverse, textAlign: 'left' },
-  badges: { flexDirection: 'row', gap: 6, marginLeft: 18, width: 360 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 18, width: 360 },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: colors.surface },
   badgeLight: { backgroundColor: '#f5f7ff' },
   badgeLav: { backgroundColor: '#e8eaf6' },
   badgeText: { fontFamily: fontFor(600), fontSize: 11, lineHeight: 18 },
 
-  // Circle card at (17, 306) w358, r24, p8; caption under the triangle.
-  circleSpace: { height: 318 },
-  circleWrap: { marginTop: 32, marginHorizontal: 17, backgroundColor: colors.surface, borderRadius: 24, paddingHorizontal: 4, paddingVertical: 8, alignItems: 'center' },
-  caption: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 21, color: NAVY, textAlign: 'center', paddingBottom: 8 },
+  // Members card (196:114) at (24, 326) w343, p20, gap 12.
+  members: { marginTop: 53, marginLeft: 24 },
+  membersSpace: { height: 405 },
 
-  // Calls at (19, 711) w351 gap 8.
-  calls: { flexDirection: 'row', gap: 8, marginTop: 41, marginStart: 19, width: 351 },
+  // Calls at (19, 711) w351 gap 8, 33 under the card.
+  calls: { flexDirection: 'row', gap: 8, marginTop: 33, marginStart: 19, width: 351 },
   callBtn: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
   callText: { fontFamily: fontFor(600), fontSize: 14, color: NAVY },
 

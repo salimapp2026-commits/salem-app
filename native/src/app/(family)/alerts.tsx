@@ -14,7 +14,8 @@
 // query rather than try to patch the local cache, since each new row also
 // pulls AI assessment data we'd otherwise have to fetch by hand.
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/Button';

@@ -4,7 +4,8 @@
 // (Paymob needs its keys and Adam's yes), so a row says so plainly and nothing is charged.
 import { Feather } from '@react-native-vector-icons/feather';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
 import { safeBack } from '@/lib/nav';

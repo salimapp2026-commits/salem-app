@@ -11,7 +11,8 @@
 // box says so, with Settings, and the manual code keeps working.
 import { Feather } from '@react-native-vector-icons/feather';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera } from 'react-native-camera-kit';
 import { KeyboardIcon } from '@/components/icons';

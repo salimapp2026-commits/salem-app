@@ -21,6 +21,7 @@ class SalemSpeechModule(context: ReactApplicationContext) :
   private var tts: TextToSpeech? = null
   private var initDone = false
   private var ready = false
+  @Volatile private var rate = 0.9f
   private val pending = mutableListOf<() -> Unit>()
 
   override fun getName(): String = "SalemSpeech"
@@ -66,7 +67,7 @@ class SalemSpeechModule(context: ReactApplicationContext) :
           promise.resolve(false)
         } else {
           engine.language = use
-          engine.setSpeechRate(0.9f)
+          engine.setSpeechRate(rate)
           val r = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "salem-${System.currentTimeMillis()}")
           promise.resolve(r == TextToSpeech.SUCCESS)
         }
@@ -77,6 +78,12 @@ class SalemSpeechModule(context: ReactApplicationContext) :
       if (initDone) true else { pending.add(job); false }
     }
     if (now) job()
+  }
+
+  /** Rafiq voice speed (Language and accessibility). Applies from the next speak(). */
+  @ReactMethod
+  fun setRate(value: Double) {
+    rate = value.toFloat().coerceIn(0.5f, 1.5f)
   }
 
   @ReactMethod

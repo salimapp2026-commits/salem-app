@@ -16,10 +16,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Link, useLocalSearchParams, useRouter } from '@/navigation/router';
 import { getLocales } from 'react-native-localize';
 import { Screen } from '@/components/Screen';

@@ -1,6 +1,7 @@
 // Auth gate. Redirects based on (a) configuration sanity, (b) auth state,
 // (c) role. Shows a loading splash while bootstrap is in flight.
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Redirect } from '@/navigation/router';
 import { useAuthStore, bucketForRole } from '@/stores/authStore';
 import { supabaseConfigured } from '@/lib/supabase';

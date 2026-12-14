@@ -4,7 +4,8 @@
 //     goes out, and the family sees that the location is missing.
 //   • Band readings — Health Connect, read only, synced when the app opens.
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, NativeModules, Platform, StyleSheet, Text } from 'react-native';
+import { Alert, Linking, NativeModules, Platform, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { askLocationPermission, locationPermission, locationRationale, type LocationPermission } from '@/lib/currentPosition';

@@ -8,10 +8,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/Button';

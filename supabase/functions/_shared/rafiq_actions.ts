@@ -16,7 +16,7 @@
 // Names never reach the model: circle members are <c1>, <c2> … (filled in after).
 import { normalise, type Gender, type Lang } from './crisis.ts';
 
-export type ActionKind = 'add_medicine' | 'message_member' | 'message_elder' | 'add_condition' | 'add_meals';
+export type ActionKind = 'add_medicine' | 'message_member' | 'message_elder' | 'add_condition' | 'add_meals' | 'share_meals';
 export type Asked = 'name' | 'dose' | 'times' | 'to' | 'message' | 'confirm';
 export type Draft = {
   name?: string | null;
@@ -33,6 +33,8 @@ export type Draft = {
   // add_meals (step35c): the meals of a food plan, made reminders on Yes.
   meals?: { date: string; slot: 'breakfast' | 'lunch' | 'dinner'; title: string }[] | null;
   days?: number | null;       // how many days the meals cover (the read-back)
+  // share_meals (step37a): "may I tell your family what you ate?". The elder's message it was about.
+  source?: string | null;
 };
 export type Contact = { user_id: string; name: string; relation: string };
 
@@ -89,16 +91,27 @@ export function asksMessageMember(text: string, contacts: Contact[]): boolean {
 }
 
 const TELL_FAMILY = {
-  en: /\b(tell|remind|ask|message|text|let) (him|her|dad|mom|mum|father|mother|grandpa|grandma|my (dad|mom|mum|father|mother|grandpa|grandma|grandfather|grandmother))\b/i,
-  ar: / (قوله|قولها|قوليله|قوليلها|قولوله|فكره|فكرها|فكريه|فكريها|بلغه|بلغها|ابعتله|ابعتلها|سلملي عليه|سلملي عليها|خليه|خليها)( |$)| (قول|قولي|فكر|فكري|بلغ|بلغي) (ل|لـ)?(بابا|ماما|جدو|تيتا|ابويا|امي) /,
+  en: /\b(tell|remind|ask|message|text|let|send) (him|her|dad|mom|mum|father|mother|grandpa|grandma|my (dad|mom|mum|father|mother|grandpa|grandma|grandfather|grandmother))\b/i,
+  ar: [
+    // "him" is typed ه or و ("قوله" / "قولو", "ابعتله" / "ابعتلو", "اسأله" / "اسالو"), joined or
+    // apart ("ابعت له" / "ابعت لو"), with or without ت ("ممكن تقوله"). Live, 2026-12-13.
+    / (قول|فكر|بلغ|اسال|تقول|تفكر|تبلغ|تسال)(ي|ي?ل)?(ه|و|ها) /,
+    / (ابعت|ابعتي|تبعت|تبعتي)(له|لو|لها) /,
+    / (قول|ابعت|ابعتي|تبعت|تقول) (له|لو|لها) /,
+    / (سلملي|سلميلي) علي(ه|ها|و)? | (خليه|خليها) /,
+    / (قول|قولي|فكر|فكري|بلغ|بلغي|اسال|اسالي|ابعت|ابعتي|تقول|تبلغ|تبعت|تسال) (ل|لل)?(بابا|ماما|جدو|تيتا|ابويا|امي|والدي|والدتي|حج|حاج|الحج|الحاج|الحجه|الحاجه) /,
+    / (قول|قولي|بلغ|بلغي|ابعت|ابعتي|تقول|تبلغ|تبعت) (لل(حجه|حاجه)|ل(?!يه |يا |ينا |حد |ما |كن |سه )[^ ]{2,}) /,   // "قول لاحمد …" for a profile named "Ahmed"
+    / (اسال|اسالي|تسال) (?!عن |علي |سوال |ايه |ازاي |لو |هو |هي )[^ ]{3,} /,                                  // "اسأل احمد كل ولا لأ"
+  ],
 };
-/** Caregiver: "remind him to …" / "قوله إني جاي". */
+/** Caregiver: "remind him to …" / "قوله إني جاي". Wide on purpose: the reader (JSON) decides
+ *  whether it is a message for the elder, and nothing is sent without a yes. */
 export function asksMessageElder(text: string, elderFirst: string): boolean {
   const n = normalise(text);
-  if (TELL_FAMILY.en.test(text) || TELL_FAMILY.ar.test(n)) return true;
+  if (TELL_FAMILY.en.test(text) || TELL_FAMILY.ar.some((re) => re.test(n))) return true;
   if (!elderFirst || elderFirst.length < 2) return false;
   const name = normalise(elderFirst).trim();
-  return (/\b(tell|remind|message|text)\b/i.test(text) || / (قول|قولي|فكر|فكري|بلغ|بلغي|ابعت|ابعتي) /.test(n)) && n.includes(` ${name} `);
+  return (/\b(tell|remind|message|text|ask|send)\b/i.test(text) || / (قول|قولي|فكر|فكري|بلغ|بلغي|ابعت|ابعتي) /.test(n)) && n.includes(` ${name} `);
 }
 
 // ── Yes / no ─────────────────────────────────────────────────────────────────
@@ -154,9 +167,13 @@ changes and null for the rest. "none" when the message is about something else.`
 
 export const FAMILY_ACTION_PROMPT = `A family member writes to the app about the older person they care for (<name>). Read the LATEST message
 and the DRAFT so far (may be empty). Return ONLY JSON: {"intent":"message_elder"|"none","message":string|null}
-message_elder = they ask the app to tell / remind / pass something to <name>. message: the words for <name>, written TO <name>
+message_elder = they ask the app to tell / remind / ask / send something to <name>. message: the words for <name>, written TO <name>
 (second person), in the family member's language, short, same meaning, nothing added ("remind him to take his medicine" →
-"Don't forget your medicine 💊"). If the DRAFT has an intent, the latest message may change the words. "none" otherwise.`;
+"Don't forget your medicine 💊"; "ابعتلو اهلا" → "أهلا"; "اسالو كل ولا لا" → "كلت ولا لسه؟"). People type "him" as ه or و, joined or apart
+(قوله = قولو, ابعتله = ابعتلو = ابعت لو, اسأله = اسالو). Egyptian كل / كال / أكل after "he" or "ask him" means ATE, not "all":
+"اسالو لو كل حاجة" → "كلت حاجة؟"; "طيب هوا كل؟ اسالو كده" → "كلت ولا لسه؟" (never "كل حاجة تمام؟" or "عامل إيه؟"). When the message holds
+a question and "ask him that", the message for <name> is that question. They may call <name> الحج, بابا, ماما or by a name in Arabic letters. A message
+for anyone else (a doctor, a sister, the family member themselves) is "none", and so is a question for the app. If the DRAFT has an intent, the latest message may change the words. "none" otherwise.`;
 
 export type Extracted = {
   intent: ActionKind | 'none';
@@ -229,7 +246,7 @@ export function onlyFamily(contacts: Contact[]): Contact | null {
 
 /** What is still missing, in the order Rafiq asks. */
 export function nextAsk(kind: ActionKind, d: Draft): Asked {
-  if (kind === 'add_condition' || kind === 'add_meals') return 'confirm';
+  if (kind === 'add_condition' || kind === 'add_meals' || kind === 'share_meals') return 'confirm';
   if (kind === 'add_medicine') return !d.name ? 'name' : !d.dose ? 'dose' : !d.times?.length ? 'times' : 'confirm';
   if (kind === 'message_member') return !d.to ? 'to' : !d.message ? 'message' : 'confirm';
   return !d.message ? 'message' : 'confirm';
@@ -318,7 +335,15 @@ export function doneText(kind: ActionKind, d: Draft, lang: Lang, g: Gender, toNa
       : g2(g, `تمام ✓ ${d.name} بقى في أدويتك. هفكّرك في مواعيده${told}.`, `تمام ✓ ${d.name} بقى في أدويتك. هفكّرك في مواعيده${told.replace('بيرعاك', 'بيرعاكي')}.`);
   }
   if (kind === 'message_member') return en ? `Sent ✓ ${toName} will see it in Messages.` : `اتبعتت ✓ ${toName} هيشوفها في الرسايل.`;
-  return en ? `Sent ✓ ${toName} will see it in Rafiq.` : `اتبعتت ✓ ${toName} هيشوفها في رفيق.`;
+  // A question: the elder's answer stays in the elder's own (private) chat, so say it plainly.
+  const asks = /[?؟]/.test(d.message ?? '');
+  // "Did you eat?" (step37a): if the elder answers Rafiq and shares it, the family can ask Rafiq.
+  if (asks && (/ [وف]?(كلت|كلتي|اكلت|اكلتي|فطرت|فطرتي|اتغديت|اتغديتي|اتعشيت|اتعشيتي) /.test(normalise(d.message ?? '')) || /\b(eat|eaten|breakfast|lunch|dinner)\b/i.test(d.message ?? ''))) {
+    return en ? `Sent ✓ ${toName} will see it in Rafiq. Ask me again in a little while: if ${toName} answered and lets me share it, I'll tell you.`
+      : `اتبعتت ✓ ${toName} هيشوفها في رفيق. اسألني تاني كمان شوية: لو جه رد ومسموحلي أقوله، هقولك.`;
+  }
+  return en ? `Sent ✓ ${toName} will see it in Rafiq.${asks ? ' The answer won\'t show here: it can come to you in Messages, or just call.' : ''}`
+    : `اتبعتت ✓ ${toName} هيشوفها في رفيق.${asks ? ' الرد مش هيظهر هنا: ممكن يوصلك في الرسايل، أو اتصل على طول.' : ''}`;
 }
 export function cancelText(lang: Lang, g: Gender): string {
   return lang === 'en' ? 'Alright, I didn\'t do anything 😊' : g2(g, 'ماشي يا حاج، معملتش حاجة 😊', 'ماشي يا حاجة، معملتش حاجة 😊');

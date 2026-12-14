@@ -5,7 +5,8 @@
 //
 // Sizes: pass a `size` (px) — defaults to 48. We compute font size as
 // ~45% of the diameter so initials always fit cleanly.
-import { Image, StyleSheet, Text, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, type } from '@/theme/tokens';
 
 export function Avatar({
@@ -44,7 +45,7 @@ export function Avatar({
       ]}
       accessibilityLabel={displayName ?? 'avatar'}
     >
-      <Text style={[styles.letter, { fontSize }]}>{letter}</Text>
+      <Text maxScale={1} style={[styles.letter, { fontSize }]}>{letter}</Text>
     </View>
   );
 }

@@ -13,10 +13,9 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
 
 export type Country = {

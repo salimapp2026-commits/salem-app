@@ -8,7 +8,8 @@
 //   2. all participants of those conversations joined to profiles
 //   3. recent messages across those conversations; latest per conv client-side
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useFocusEffect, useRouter } from '@/navigation/router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Feather } from '@react-native-vector-icons/feather';

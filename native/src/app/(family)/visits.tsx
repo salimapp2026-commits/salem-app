@@ -3,7 +3,8 @@
 // member of. Tapping a row routes to the doctor visit detail screen, which
 // is read-only and lives under (doctor) but is reachable for anyone with
 // access (the route group prefix is just for tab navigation, not auth).
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { useQuery } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty, FieldScreen, SubHeader } from '@/components/dashboard';

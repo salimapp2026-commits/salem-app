@@ -10,15 +10,15 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   ViewStyle,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from '@/navigation/router';
 import { Feather } from '@react-native-vector-icons/feather';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { ProfileTabIcon, RafiqAiIcon } from '@/components/icons';
 import { SosButton } from '@/components/SosButton';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
 import { colors, fontFor, radius, shadow, space, type } from '@/theme/tokens';
@@ -270,23 +270,32 @@ export function FilterChips<T extends string>({
 
 export type TabKey = 'home' | 'rafiq' | 'circle' | 'map' | 'more';
 
-/** Tabs per role. Figma "Main navigation": Home · Rafiq AI · Care Circle · Settings.
+/** Tabs per role. Figma "Main navigation" (199:135): Home · Rafiq AI · Care Circle · Profile.
  *  Caregivers keep Location (founder, 2026-10-31; not in the frame). Elders get Care
  *  Circle with their own circle screen (frame 187:780); doctors have no circle tab.
- *  "Settings" (key 'more') opens the More menu, which holds Settings and the rest. */
+ *  "Profile" (key 'more') opens Profile settings (199:395), which holds everything the
+ *  More menu and Settings had. */
 export const TABS_FOR: Record<'elder' | 'family' | 'doctor', TabKey[]> = {
   elder: ['home', 'rafiq', 'circle', 'more'],
   family: ['home', 'rafiq', 'circle', 'map', 'more'],
   doctor: ['home', 'rafiq', 'more'],
 };
 
-const TAB_ICON: Record<TabKey, React.ComponentProps<typeof Feather>['name']> = {
-  home: 'home', rafiq: 'message-circle', circle: 'users', map: 'map-pin', more: 'settings',
+const TAB_ICON: Record<Exclude<TabKey, 'rafiq' | 'more'>, React.ComponentProps<typeof Feather>['name']> = {
+  home: 'home', circle: 'users', map: 'map-pin',
 };
 
-/** Bottom tab bar (Figma "Main navigation", 187:2797): white, 10/10/14 padding, items
- *  share the width 4 apart, 8 padding, radius 12; the open tab on #e8eaf6 with a bold
- *  navy label, the others slate; icon 24 over an 11 label. */
+/** Rafiq is the drop (filled when open), Profile the user outline; the rest are line icons. */
+function TabIcon({ tab, on, color }: { tab: TabKey; on: boolean; color: string }) {
+  if (tab === 'rafiq') return <RafiqAiIcon color={color} filled={on} />;
+  if (tab === 'more') return <ProfileTabIcon color={color} />;
+  return <Feather name={TAB_ICON[tab]} size={20} color={color} />;
+}
+
+/** Bottom tab bar (Figma "Main navigation", 199:135): white, 10 padding, items
+ *  share the width 4 apart, 8 padding, radius 12, centred on each other; the open tab on
+ *  #e8eaf6 with a bold navy label, the others slate; the icon (20, Rafiq 25, Profile
+ *  34 × 30) 5 over an 11 label. */
 export function TabBar({
   active,
   onSelect,
@@ -297,7 +306,7 @@ export function TabBar({
   tabs?: TabKey[];
 }) {
   const label: Record<TabKey, string> = {
-    home: tr('tab.home'), rafiq: tr('tab.rafiqAi'), circle: tr('tab.circle'), map: tr('tab.location'), more: tr('tab.settings'),
+    home: tr('tab.home'), rafiq: tr('tab.rafiqAi'), circle: tr('tab.circle'), map: tr('tab.location'), more: tr('tab.profile'),
   };
   return (
     <SafeAreaView edges={['bottom']} style={[styles.tabBar, shadow.tabBar]}>
@@ -315,8 +324,8 @@ export function TabBar({
               aria-selected={on}
               accessibilityLabel={label[key]}
             >
-              <Feather name={TAB_ICON[key]} size={24} color={ink} />
-              <Text numberOfLines={1} style={[styles.tabLabel, { color: ink, fontFamily: fontFor(on ? 700 : 500) }]}>{label[key]}</Text>
+              <TabIcon tab={key} on={on} color={ink} />
+              <Text maxScale={1.1} numberOfLines={1} style={[styles.tabLabel, { color: ink, fontFamily: fontFor(on ? 700 : 500) }]}>{label[key]}</Text>
             </Pressable>
           );
         })}
@@ -336,7 +345,7 @@ export function RoleTabBar({ active = 'home' }: { active?: TabKey }) {
     if (key === 'rafiq') router.push('/rafiq-chat');
     if (key === 'circle') router.push(bucket === 'elder' ? '/(elder)/circle' : '/(family)/circle');
     if (key === 'map') router.push('/location');
-    if (key === 'more') router.push(bucket === 'elder' ? '/(elder)/more' : bucket === 'doctor' ? '/settings' : '/(family)/more');
+    if (key === 'more') router.push(bucket === 'elder' ? '/(elder)/more' : bucket === 'doctor' ? '/(doctor)/more' : '/(family)/more');
   };
   return <TabBar active={active} onSelect={onSelect} tabs={TABS_FOR[bucket]} />;
 }
@@ -575,7 +584,7 @@ const styles = StyleSheet.create({
   filterChipTextOn: { color: colors.primary },
 
   tabBar: { backgroundColor: colors.surface },
-  tabRow: { flexDirection: 'row', gap: 4, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 10 },
+  tabRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 10 },
   tab: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 12 },
   tabOn: { backgroundColor: colors.tabOn },
   tabLabel: { fontSize: 11, lineHeight: 14 },

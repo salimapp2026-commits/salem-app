@@ -4,7 +4,8 @@
 // else the query returns nothing and this renders nothing. When the phone sent
 // no position (no permission, location off, no fix in 10 s), members who may
 // see location are told so (lib/alertLocationState.ts).
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';

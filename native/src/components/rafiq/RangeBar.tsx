@@ -1,7 +1,8 @@
 // One day's value against the person's usual range: a track with the usual
 // zone shaded in brand blue and a dot for the value. Plain Views, so it looks
 // the same on web and phones.
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius, type } from '@/theme/tokens';
 
 export function RangeBar({

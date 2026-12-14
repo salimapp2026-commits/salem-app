@@ -26,7 +26,13 @@
 //   5. Checks: medicine names/times (one redo, then a safe line), contact offers (one redo),
 //      the filter (+ "he told me…"). Both messages saved in rafiq_family_messages.
 //
-// Never reads the elder's chat, plans, mood or files. Writes to the elder's side only one
+// Mood (2026-12-13): "is he happy?" / "how is he?" → the elder's own answer to the daily mood
+// question, only when the elder shares it, read with the CAREGIVER's sign-in
+// (_shared/rafiq_family_mood.ts). The model writes <mood>; the app fills it in, so the mood is
+// never sent to the model. "How was his week?" / "yesterday?" the same way: <week> / <yesterday>,
+// counted by the app (_shared/rafiq_family_past.ts).
+//
+// Never reads the elder's chat, plans, files or what Rafiq noticed in the chat. Writes to the elder's side only one
 // thing, in _shared/rafiq_actions_run.ts: a message the caregiver confirmed (kind 'relay',
 // step34e) + its push. Never rafiq_touch or any alert.
 // Logs: provider, model, latency, tokens, status. Never text.
@@ -40,6 +46,9 @@ import {
   FAMILY_CONTACT_FIX, asksElderChat, buildFamilyContext, chatPrivateReply, familyFilter, familyHistory, familyMedsSafeLine, familyMessages, familyUrgentReply, fillFamily,
   cairoDay, isFamilyEmergency,
 } from '../_shared/rafiq_family.ts';
+import { asksFamilyMood, familyMood, hasMoodSlot, moodReply, putMood, withoutMoodSlot } from '../_shared/rafiq_family_mood.ts';
+import { asksAte, ateReply, familyAte, hasAteSlot, putAte, withoutAteSlot } from '../_shared/rafiq_ate.ts';
+import { PAST_SLOTS, familyPast, pastReport, pastSpan, putPast } from '../_shared/rafiq_family_past.ts';
 import { familyAction, offerCondition, offerMeals } from '../_shared/rafiq_actions_run.ts';
 import { mealsAsk } from '../_shared/rafiq_actions.ts';
 import { localToday, planMeals, scheduleMeals } from '../_shared/rafiq_meals.ts';
@@ -221,7 +230,7 @@ Deno.serve(async (req) => {
     await log(svc, elder, [], 'urgent');
     return json(200, { reply, provider: 'fixed', urgent: true });
   }
-  if (asksElderChat(text)) {
+  if (asksElderChat(text) && !asksAte(text)) {   // «هو قال لرفيق إنه كل؟»: that one fact, if the elder allowed it
     const reply = fill(chatPrivateReply(lang, g));
     await saveBoth(reply, 'fixed');
     await log(svc, elder, [], 'elder_chat_refused');
@@ -380,7 +389,8 @@ Deno.serve(async (req) => {
 
   // 5. Checks. Language first: the reply must be in the language of this question.
   let status: string | undefined;
-  if (langMismatch(r.text, lang)) {
+  const words = withoutAteSlot(withoutMoodSlot(r.text.replace(PAST_SLOTS, ' ')));   // a reply that is only <mood> has no language of its own
+  if (words && langMismatch(words, lang)) {
     const redo = await complete(cfg, [...messages, { role: 'assistant', content: r.text }, { role: 'system', content: langFix(lang) }], { apiKey: FIREWORKS_API_KEY, fallbackText: '' });
     const good = redo.provider !== 'canned' && redo.text.trim() !== '' && !langMismatch(redo.text, lang);
     status = good ? 'regen_lang' : 'lang_kept';
@@ -402,8 +412,34 @@ Deno.serve(async (req) => {
   let blocked: string | undefined;
   const f = familyFilter(reply, ask, lang, g, profileWords(ctx.health?.profile));
   if (!f.ok) { blocked = f.reason; reply = f.text; }
+  // The mood (2026-12-13): the model wrote <mood>, or forgot it for a question about the mood.
+  // Read with the CAREGIVER's sign-in, only when the elder shares it; never with a photo.
+  const slot = hasMoodSlot(reply);
+  const wants = image ? null : asksFamilyMood(text);
+  let provider: string = r.provider;
+  // "How was his week?" / "yesterday?" (2026-12-14): the model wrote <week> / <yesterday>, the app
+  // counts and writes the report (_shared/rafiq_family_past.ts). It has the mood in it.
+  // "Did he eat?" (step37a): the app fills in <ate>; a day in the question ("امبارح") is handled there.
+  const ate = !image && (hasAteSlot(reply) || asksAte(text));
+  const span = image || ate ? null : pastSpan(reply, text);
+  if (ate) reply = reply.replace(PAST_SLOTS, ' ');
+  if (span) {
+    // A blocked or wrong reply must not sit above the report: the report alone answers it.
+    reply = putPast(blocked || status === 'meds_safe_line' ? '' : reply, span, pastReport(await familyPast(userClient, elder, span), span, lang, g));
+    provider = span;
+  } else if (slot || wants) {
+    const mood = await familyMood(userClient, elder);
+    // "How is he?" without the mood is still an answer; a question about the mood always gets a line.
+    if (slot || wants === 'only' || mood.state === 'shared') { reply = putMood(reply, moodReply(mood, lang, g)); provider = 'mood'; }
+  }
+  if (ate) {
+    // «هو قال لرفيق إنه كل؟»: only the fact, without the model's "his chat is private" above it.
+    reply = putAte(blocked || asksElderChat(text) ? '' : reply, ateReply(await familyAte(userClient, elder), text, lang, g));
+    provider = provider === 'mood' ? 'mood_ate' : 'ate';
+  } else if (hasAteSlot(reply)) reply = withoutAteSlot(reply);
   reply = fill(reply);
-  await saveBoth(reply, r.provider);
+  await saveBoth(reply, provider);
   await log(svc, elder, r.attempts, blocked ? `blocked_${blocked}` : status, r.provider);
+  if (provider !== r.provider) await log(svc, elder, [], ate ? 'ate_filled' : span ? `past_${span}` : slot ? 'mood_filled' : 'mood_added', r.provider);
   return json(200, { reply, provider: r.provider, ...(blocked ? { blocked } : {}) });
 });

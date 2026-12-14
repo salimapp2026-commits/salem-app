@@ -20,7 +20,9 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/stores/authStore';
 import { type ChatConfig, DEFAULT_CONFIG, type HelpNumber, type Lang, LINES, type Lines } from './lines';
+import { dropCleared } from './cleared';
 import { type RafiqAnswer, askRafiq, askRafiqPhoto } from './llm';
 
 type AskPhoto = (photo: { uri: string; mimeType?: string }) => Promise<RafiqAnswer>;
@@ -152,6 +154,13 @@ export function useRafiqChat(userId: string | undefined, subject: string | undef
     });
     return () => { live = false; };
   }, [userId]);
+
+  // Deleted on the server: drop this phone's copy (again if the mark arrives while the chat is open).
+  const clearedAt = useAuthStore((s) => (s.user?.id === userId ? (s.user?.user_metadata as { rafiq_chat_cleared_at?: string } | undefined)?.rafiq_chat_cleared_at : undefined));
+  const storeLoaded = !!store;
+  useEffect(() => {
+    if (storeLoaded) setStore((s) => s && dropCleared(s, clearedAt));
+  }, [clearedAt, storeLoaded]);
 
   // Save on every change.
   useEffect(() => {

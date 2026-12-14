@@ -4,7 +4,8 @@
 // "send the email again" link appears (founder, 2026-11-30: new confirmation
 // emails often land in Spam, so people think nothing was sent).
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import {
   AuthButton,

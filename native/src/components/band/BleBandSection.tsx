@@ -3,7 +3,8 @@
 // service, tap one to connect. Salem then reconnects by itself. Disconnect forgets it on
 // this phone.
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { connectBand, forgetBand, scanForBands, setFallDetection, stopScan, useBand, type BandConn } from '@/lib/bandBle';
 import { confirm } from '@/lib/confirm';

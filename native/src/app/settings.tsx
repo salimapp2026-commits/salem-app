@@ -21,10 +21,9 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { safeBack } from '@/lib/nav';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,21 +51,23 @@ import {
 } from '@/lib/account';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
 import { LOCALE_PINNED, formatDate, getLocale, setLocale, t, type Locale } from '@/lib/i18n';
+import { DetailRow } from '@/components/profileParts';
+import { SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
+import { elderIdsIManage } from '@/lib/medicines';
+import { Feather } from '@react-native-vector-icons/feather';
+import { readPrefs, type A11yPrefs } from '@/lib/a11yPrefs';
+import { toE164 } from '@/lib/phone';
+import { saveA11y, useA11y } from '@/stores/a11yStore';
 import { colors, radius, space, touch, type } from '@/theme/tokens';
-
-type A11yPrefs = {
-  text_scale?: number;
-  voice_first?: boolean;
-  high_contrast?: boolean;
-};
 
 type ProfileRow = {
   id: string;
   display_name: string | null;
   preferred_locale: string | null;
-  a11y_prefs: A11yPrefs | null;
+  a11y_prefs: unknown;
   avatar_url: string | null;
   trend_line_enabled: boolean;
+  phone_e164: string | null;
 };
 
 export default function Settings() {
@@ -83,7 +84,7 @@ export default function Settings() {
     queryFn: async (): Promise<ProfileRow> => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, display_name, preferred_locale, a11y_prefs, avatar_url, trend_line_enabled')
+        .select('id, display_name, preferred_locale, a11y_prefs, avatar_url, trend_line_enabled, phone_e164')
         .eq('id', userId!)
         .maybeSingle();
       if (error) throw error;
@@ -95,6 +96,7 @@ export default function Settings() {
           a11y_prefs: null,
           avatar_url: null,
           trend_line_enabled: false,
+          phone_e164: null,
         }
       );
     },
@@ -119,13 +121,14 @@ export default function Settings() {
             {!LOCALE_PINNED ? (
               <LocaleSection initial={profile.data.preferred_locale ?? 'en'} />
             ) : null}
-            <A11ySection initial={profile.data.a11y_prefs ?? {}} />
+            <A11ySection initial={readPrefs(profile.data.a11y_prefs)} />
             {isElder ? <TrendLineSection initial={profile.data.trend_line_enabled} /> : null}
             {isElder ? <MoodNoticeSection /> : null}
             {isElder ? <RafiqChatSection /> : <RafiqFamilySection />}
             {isElder ? (
               <Button label={t('more.health')} variant="secondary" onPress={() => router.push('/health-history')} />
             ) : null}
+            {!isDoctor && !SHOW_OLD_MORE_ROWS ? <MorePagesSection elder={isElder} /> : null}
             {isElder ? <SosLocationSection /> : null}
             {isElder ? <HealthConnectSection /> : null}
             {isElder ? <BandSection /> : null}
@@ -176,6 +179,7 @@ function ProfileSection({
 }) {
   const qc = useQueryClient();
   const [name, setName] = useState(profile.display_name ?? '');
+  const [phone, setPhone] = useState(profile.phone_e164 ?? '');
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -191,15 +195,23 @@ function ProfileSection({
       setErr(t('settings.nameRequired'));
       return;
     }
+    const e164 = toE164(phone);
+    if (e164 === undefined) {
+      setBusy(false);
+      setErr(t('settings.phoneBad'));
+      return;
+    }
     const { error } = await supabase
       .from('profiles')
-      .update({ display_name: trimmed })
+      .update({ display_name: trimmed, ...(e164 !== profile.phone_e164 ? { phone_e164: e164 } : {}) })
       .eq('id', profile.id);
     setBusy(false);
     if (error) {
-      setErr(error.message);
+      setErr(error.code === '23505' ? t('settings.phoneTaken') : error.message);
       return;
     }
+    setPhone(e164 ?? '');
+    qc.invalidateQueries({ queryKey: ['profile-self', profile.id] });
     setMsg(t('settings.saved'));
   };
 
@@ -301,6 +313,16 @@ function ProfileSection({
         onChangeText={setName}
         autoCapitalize="words"
       />
+      <Field
+        label={t('settings.phone')}
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        placeholder="+201001234567"
+        maxLength={24}
+      />
+      <Text style={styles.body}>{t('settings.phoneHelp')}</Text>
       {err ? <Text style={styles.error}>{err}</Text> : null}
       {msg ? <Text style={styles.success}>{msg}</Text> : null}
       <Button label={t('common.save')} onPress={save} loading={busy} />
@@ -356,28 +378,52 @@ function LocaleSection({ initial }: { initial: string }) {
   );
 }
 
+/** Pages whose only other way in is the hidden card on Profile (lib/hiddenUi). */
+function MorePagesSection({ elder }: { elder: boolean }) {
+  const router = useRouter();
+  const userId = useAuthStore((s) => s.user?.id);
+  const manages = useQuery({
+    queryKey: ['medicine_elders', userId, false],
+    enabled: !!userId && !elder,
+    queryFn: () => elderIdsIManage(userId!, false),
+  });
+  type Page = { icon: React.ComponentProps<typeof Feather>['name']; label: string; to: string };
+  const pages: Page[] = elder
+    ? [{ icon: 'clock', label: 'more.reminders', to: '/(elder)/reminders' }, { icon: 'file-text', label: 'more.medications', to: '/(elder)/prescriptions' },
+       { icon: 'heart', label: 'more.addReading', to: '/(elder)/vitals' }]
+    : [...((manages.data ?? []).length ? [{ icon: 'plus-circle', label: 'more.medicines', to: '/medicines' } as Page] : []),
+       { icon: 'clipboard', label: 'more.visits', to: '/(family)/visits' }];
+  pages.push({ icon: 'log-in', label: 'more.beInvited', to: '/link/join' });
+  return (
+    <Card>
+      <Text style={styles.sectionTitle}>{t('settings.morePages')}</Text>
+      {pages.map((p) => (
+        <DetailRow key={p.to} icon={<Feather name={p.icon} size={20} color={colors.navyInk} />} title={t(p.label)} onPress={() => router.push(p.to)} />
+      ))}
+    </Card>
+  );
+}
+
 function A11ySection({ initial }: { initial: A11yPrefs }) {
   const userId = useAuthStore((s) => s.user?.id);
-  const [textScale, setTextScale] = useState<number>(initial.text_scale ?? 1);
-  const [voiceFirst, setVoiceFirst] = useState<boolean>(initial.voice_first ?? false);
-  const [highContrast, setHighContrast] = useState<boolean>(initial.high_contrast ?? false);
+  // What is saved now (the store once it has this person, else the profile row), plus only
+  // what is touched here: an older copy must never be written back over a newer choice.
+  const stored = useA11y((s) => (s.userId === userId ? s.prefs : null)) ?? initial;
+  const [draft, setDraft] = useState<Partial<A11yPrefs>>({});
+  const { text_scale: textScale, voice_first: voiceFirst, high_contrast: highContrast } = { ...stored, ...draft };
+  const setTextScale = (text_scale: number) => setDraft((d) => ({ ...d, text_scale }));
+  const setVoiceFirst = (voice_first: boolean) => setDraft((d) => ({ ...d, voice_first }));
+  const setHighContrast = (high_contrast: boolean) => setDraft((d) => ({ ...d, high_contrast }));
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
     if (!userId) return;
     setBusy(true);
-    await supabase
-      .from('profiles')
-      .update({
-        a11y_prefs: {
-          text_scale: textScale,
-          voice_first: voiceFirst,
-          high_contrast: highContrast,
-        },
-      })
-      .eq('id', userId);
+    // Merged over what is stored: Language and accessibility keeps more keys in there.
+    const ok = await saveA11y(userId, draft).catch(() => false);
     setBusy(false);
-    Alert.alert(t('settings.saved'));
+    if (ok) setDraft({});
+    Alert.alert(t(ok ? 'settings.saved' : 'la.saveFailed'));
   };
 
   return (
@@ -386,7 +432,7 @@ function A11ySection({ initial }: { initial: A11yPrefs }) {
 
       <Text style={styles.fieldLabel}>{t('settings.textScale')}</Text>
       <View style={styles.row}>
-        {[1, 1.15, 1.3, 1.5].map((v) => (
+        {[1, 1.15, 1.25, 1.3, 1.5].map((v) => (
           <Pressable
             key={v}
             style={[styles.toggle, textScale === v && styles.toggleActive]}

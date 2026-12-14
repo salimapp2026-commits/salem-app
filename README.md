@@ -47,7 +47,9 @@ the database with row-level security, not only in the app.
   account, and gives a careful first reading of a lab result or an X-ray that never
   says "all clear" and always ends with the doctor. It adds a medicine or sends a
   message to the family only after the elder presses Yes. A caregiver can ask Rafiq
-  about the elder if the elder allows it. There is no voice input.
+  about the elder if the elder allows it: medicines, readings, the mood answer, the last
+  7 days, and whether the elder told Rafiq they ate (Rafiq asks the elder once before
+  sharing that). There is no voice input.
   The chat uses an outside AI model: see [Rafiq and AI](#rafiq-and-ai).
 - **Rafiq ML, anomaly detection**: Rafiq learns each elder's own normal (a personal
   baseline of median and MAD over past days) and flags what is unusual for
@@ -65,6 +67,8 @@ the database with row-level security, not only in the app.
   dollars elsewhere. Payments are not connected yet, so nothing is charged.
 - **Health Connect**: reads heart rate, blood oxygen, steps and sleep from
   Android Health Connect.
+- **Accessibility**: text size from 100 % to 150 % and high contrast on every screen, and the
+  speed Rafiq reads aloud.
 - **Arabic and right-to-left**: Arabic text and right-to-left layout are built.
   This beta runs in English while the Arabic UI is finished.
 
@@ -72,7 +76,7 @@ the database with row-level security, not only in the app.
 
 - Doctors never see location.
 - Caregivers and doctors never see the elder's chats with Rafiq. Chats are saved in the
-  elder's account. The family learns the elder's mood and plans only if the elder
+  elder's account. The family learns the elder's mood, meals and plans only if the elder
   allows it, never their words. Safety is the exception: danger words, a painful fall,
   chest pain or an injury photo alert the family.
 - Rafiq never diagnoses. It says something is unusual compared with the
@@ -134,14 +138,14 @@ The band firmware runs on real hardware: heart rate, skin temperature, motion
 and fall detection, GPS and the SOS button all work, and the band sends its data
 and SOS alerts to a phone over Bluetooth. The app can now connect to it.
 
-The code here and the APK below are the same version, **0.9.19** (December 2026), with
+The code here and the APK below are the same version, **0.9.20** (December 2026), with
 the new screen design. Rafiq chat is open to invited test accounts only for now.
 
 ## Download the APK
 
 **[Download Salem for Android (APK)](https://github.com/salimapp2026-commits/salem-app/releases/latest/download/Salem.apk)**
 
-This link always gets the newest published version (now **0.9.19-beta**). Every version,
+This link always gets the newest published version (now **0.9.20-beta**). Every version,
 with its SHA-256 checksum and install steps, is on the
 [Releases](https://github.com/salimapp2026-commits/salem-app/releases) page.
 

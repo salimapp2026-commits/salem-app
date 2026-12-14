@@ -5,7 +5,8 @@
 // Lists the elders this doctor is in the care circle of
 // (care_circle_members.member_role = 'doctor'). Doctors never see location.
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/navigation/router';
@@ -76,7 +77,7 @@ export default function DoctorHome() {
     }
     // Rafiq is per patient: it lives in each patient file's Trends tab.
     if (key === 'rafiq') router.push('/rafiq-chat');
-    if (key === 'more') router.push('/settings');
+    if (key === 'more') router.push('/(doctor)/more');
   };
 
   return (

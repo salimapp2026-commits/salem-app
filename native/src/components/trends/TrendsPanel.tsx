@@ -5,7 +5,8 @@
 //
 // Styled with the Figma field components (white cards on the indigo field).
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useQueryClient } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty } from '@/components/dashboard';
 import { Button } from '@/components/Button';

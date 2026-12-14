@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Contact, askText, asksAddMedicine, asksMessageElder, asksMessageMember, maskContacts, nextAsk, normTimes, parseAction, unmaskContacts, withoutActions, yesNo, chronological,
 } from '../supabase/functions/_shared/rafiq_actions';
-import { type ActionDeps, elderAction, familyAction, replyLang, offerCondition, offerMeals } from '../supabase/functions/_shared/rafiq_actions_run';
+import { type ActionDeps, elderAction, offerShareMeals, familyAction, replyLang, offerCondition, offerMeals } from '../supabase/functions/_shared/rafiq_actions_run';
 import { contactOffer, safeFallback } from '../supabase/functions/_shared/rafiqSafety';
 import { familySafeLine } from '../supabase/functions/_shared/rafiq_family';
 
@@ -288,6 +288,16 @@ describe('a caregiver sends the elder a message', () => {
     expect(replyLang(row, 'yes but make it 10pm instead', false, 'en')).toBe('en');
     expect(replyLang(null, 'Yes', true, 'en')).toBe('en');
   });
+  it('"ابعت له اهلا" after a read-back is a new message, never a yes that sends the old words', async () => {
+    const s = setup(['{"intent":"message_elder","message":"كلت ولا لسه؟"}', '{"intent":"message_elder","message":"أهلا"}']);
+    await familyAction(s.deps, { ...famO('اسالو كل ولا لا'), lang: 'ar' });
+    const r = await familyAction(s.deps, { ...famO('ابعت له اهلا'), lang: 'ar' });
+    expect(r).toMatchObject({ status: 'action_confirm', confirm: true });
+    expect(r?.text).toContain('«أهلا»');
+    expect(s.svc.tables.rafiq_messages).toHaveLength(0);
+    expect((await familyAction(s.deps, { ...famO('ابعتها'), lang: 'ar' }))?.status).toBe('action_done');   // a plain yes still works
+    expect(s.svc.tables.rafiq_messages).toHaveLength(1);
+  });
   it('a question about the elder is not a relay', async () => {
     const s = setup([]);
     expect(await familyAction(s.deps, famO('did he take his medicine today?'))).toBeNull();
@@ -401,5 +411,42 @@ describe('meals of a plan as reminders (step35c)', () => {
     await offerMeals(t.svc.client as never, { author: ELDER, elder: ELDER, meals, lang: 'en' });
     expect((await elderAction(t.deps, elderO('add a medicine')))?.status).toBe('action_ask_name');
     expect(t.user.rpcs).toEqual([]);
+  });
+});
+
+describe('"may I tell your family what you ate?" (step37a)', () => {
+  const o = (text: string, confirmId?: string) => ({ ...elderO(text), lang: 'ar' as const, confirmId });
+  const offer = (s: ReturnType<typeof setup>) => offerShareMeals(s.svc.client as never, { elder: ELDER, source: 'm1', lang: 'ar' });
+  it('a yes (button or typed) is saved with the elder\'s own sign-in and says which message it was about', async () => {
+    for (const typed of [false, true]) {
+      const s = setup([], { provider: 'ate_ask' });
+      const id = await offer(s);
+      const r = await elderAction(s.deps, o('أيوه', typed ? undefined : id!));
+      expect(r).toMatchObject({ done: 'share_meals', source: 'm1', status: 'action_done' });
+      expect(s.user.rpcs).toEqual([{ fn: 'set_rafiq_meals_sharing', args: { p_on: true } }]);
+      expect(s.svc.rpcs).toEqual([]);
+      expect(s.pushes).toEqual([]);
+    }
+  });
+  it('a no is saved as a no, and nothing is kept', async () => {
+    const s = setup([], { provider: 'ate_ask' });
+    await offer(s);
+    const r = await elderAction(s.deps, o('لا'));
+    expect(r?.done).toBeUndefined();
+    expect(r?.text).toContain('مش هقول لحد');
+    expect(s.user.rpcs).toEqual([{ fn: 'set_rafiq_meals_sharing', args: { p_on: false } }]);
+  });
+  it('anything else is not a yes; Rafiq does not ask again that week', async () => {
+    const s = setup([], { provider: 'ate_ask' });
+    expect(await offer(s)).toBeTruthy();
+    expect(await elderAction(s.deps, o('الجو حلو النهارده'))).toBeNull();
+    expect(s.user.rpcs).toEqual([]);
+    expect(await offer(s)).toBeNull();
+  });
+  it('a typed yes to a LATER message is asked again, not taken', async () => {
+    const s = setup([], { provider: 'deepseek' });
+    await offer(s);
+    expect(await elderAction(s.deps, o('أيوه'))).toMatchObject({ confirm: true, status: 'action_confirm' });
+    expect(s.user.rpcs).toEqual([]);
   });
 });

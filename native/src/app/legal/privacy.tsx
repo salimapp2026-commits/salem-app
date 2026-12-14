@@ -8,7 +8,8 @@
 // Placeholders to replace before public launch: the company's legal name and a real
 // contact address (CONTACT below). Have the text reviewed by counsel before launch.
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SosButton } from '@/components/SosButton';
 import { getLocale } from '@/lib/i18n';
 import { useAuthStore } from '@/stores/authStore';

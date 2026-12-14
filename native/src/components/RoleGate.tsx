@@ -5,7 +5,8 @@
 // bounce a signed-in user to sign-in, so we hold on a spinner until auth has
 // settled, then let the screen render only for the right role.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Redirect } from '@/navigation/router';
 import { useAuthStore, bucketForRole, type RoleBucket } from '@/stores/authStore';
 import { colors, space, type } from '@/theme/tokens';

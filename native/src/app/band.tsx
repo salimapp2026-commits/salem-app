@@ -12,7 +12,8 @@
 // data in the last 15 minutes. The permission rows show the phone's real permissions:
 // turning one on asks Android; Android only lets the user turn one off in its settings.
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -121,7 +122,7 @@ export default function BandScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <FrameHeader size="large" />
+        <FrameHeader size="large" back="round" />
         <Text style={styles.title} accessibilityRole="header">{t('yb.title')}</Text>
 
         {connected ? (
@@ -206,7 +207,7 @@ export function BandReconnectScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <FrameHeader size="large" />
+        <FrameHeader size="large" back="round" />
         <View style={styles.rcHead}>
           <Text style={styles.rcTitle} accessibilityRole="header">{t('br.title')}</Text>
           <Text style={styles.rcSub}>{tf('br.sub', { model })}</Text>
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   // "Your Band": Noto Sans Arabic Black 32/1.65, centred, middle at y 155.5.
   title: { marginTop: 4, fontFamily: fontFor(900), fontSize: 32, lineHeight: 53, color: colors.textInverse, textAlign: 'center' },
   // Pairing success #eaf4ff r28 p28 gap16 at (19, 191) w354 h301.
-  success: { marginTop: 1, marginLeft: 19, width: 354, height: 301, overflow: 'hidden', backgroundColor: '#eaf4ff', borderRadius: 28, padding: 28, gap: 16, alignItems: 'center' },
+  success: { marginTop: 1, marginLeft: 19, width: 354, minHeight: 301, overflow: 'hidden', backgroundColor: '#eaf4ff', borderRadius: 28, padding: 28, gap: 16, alignItems: 'center' },
   orbit: { width: 136, height: 136, borderRadius: 68, borderWidth: 2, borderColor: '#4c8dff', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   okBadge: { backgroundColor: '#eaf5f0', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
   okBadgeText: { fontFamily: fontFor(600), fontSize: 12, lineHeight: 19, color: '#176b56' },

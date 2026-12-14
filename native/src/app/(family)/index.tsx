@@ -14,7 +14,8 @@
 // (docs/DESIGN_DIFFERENCES.md).
 import { type ReactNode, useMemo, useState } from 'react';
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@/navigation/router';
@@ -122,6 +123,7 @@ export default function FamilyHome() {
       adherence={adherenceToday(doses.data ?? [])}
       unread={unread.data ?? 0}
       onBell={() => router.push('/notifications')}
+      onMessages={() => router.push('/messages')}
       onElder={() => router.push('/(family)/circle')}
       onReport={() => elderId && router.push({ pathname: '/rafiq', params: { elderId } })}
       onLocation={() => router.push('/location')}
@@ -150,6 +152,8 @@ export type CaregiverHomeProps = {
   adherence: ReturnType<typeof adherenceToday>;
   unread: number;
   onBell: () => void;
+  /** The white bubble beside the bell (14 Dec frame 187:123): the messages list. */
+  onMessages?: () => void;
   onElder: () => void;
   onReport: () => void;
   onLocation: () => void;
@@ -173,9 +177,14 @@ export function CaregiverHomeView(p: CaregiverHomeProps) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.top}>
         <Image source={require('@/assets/brand/wordmark-white.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Salem" />
-        <Pressable onPress={p.onBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={t('more.notifications')} hitSlop={8}>
-          <BellIcon dot={p.unread > 0} />
-        </Pressable>
+        <View style={styles.topRight}>
+          <Pressable onPress={p.onMessages} style={styles.bubble} accessibilityRole="button" accessibilityLabel={t('messages.title')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 4 }}>
+            <MessageCircleIcon size={28} color={colors.textInverse} width={1.5} />
+          </Pressable>
+          <Pressable onPress={p.onBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={t('more.notifications')} hitSlop={8}>
+            <BellIcon dot={p.unread > 0} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -435,7 +444,9 @@ const styles = StyleSheet.create({
 
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 9, paddingEnd: 24, paddingTop: 18 },
   logo: { width: 162, height: 58 },
-  bell: { marginTop: 5, width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 5 },
+  bubble: { width: 35, height: 28, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 
   profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 24, marginTop: 7 },
   profileText: { flex: 1, gap: 2 },

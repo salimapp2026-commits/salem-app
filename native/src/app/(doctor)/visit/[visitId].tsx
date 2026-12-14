@@ -2,7 +2,8 @@
 // attachment metadata, then signs the storage URLs (the bucket is private,
 // so direct URLs would 403). RLS already gates which doctors can read.
 import { useMemo } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { useQuery } from '@tanstack/react-query';
 import { FieldScreen, SubHeader } from '@/components/dashboard';

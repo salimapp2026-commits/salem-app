@@ -30,7 +30,8 @@ import { seePhoto } from '../_shared/rafiq_vision.ts';
 import { CONTACT_FIX, contactOffer, filterReply } from '../_shared/rafiqSafety.ts';
 import { type Med, matchMedicine, medSlips, medsFix, medsSafeLine } from '../_shared/rafiq_meds.ts';
 import { chronological, mealsAsk, withoutActions } from '../_shared/rafiq_actions.ts';
-import { elderAction, elderContacts, offerCondition, offerMeals } from '../_shared/rafiq_actions_run.ts';
+import { elderAction, elderContacts, offerCondition, offerMeals, offerShareMeals } from '../_shared/rafiq_actions_run.ts';
+import { asksStopSharing, ateMessages, ateSignal, parseAte, shareAsk, shareFailed, shareReply } from '../_shared/rafiq_ate.ts';
 import { asksRecipe, localToday, planMeals, scheduleMeals } from '../_shared/rafiq_meals.ts';
 import { FOOD_FIX, type HealthProfile, aboutFood, agreedToHealth, asksDietPlan, fixPlanEnding, healthFromRow, measuresAsk, parseMeasures, profileWords } from '../_shared/rafiq_health.ts';
 import { PLAN_FIX, PLAN_TOKENS, clipForModel, planFailed, spanFor, writePlan } from '../_shared/rafiq_plan.ts';
@@ -229,6 +230,23 @@ async function extractAfter(svc: SupabaseClient, cfg: LlmConfig, elder: string, 
   }
 }
 
+/** step37a: what they ate → rafiq_ate. Called only when the elder said the family may know. */
+async function recordAte(svc: SupabaseClient, cfg: LlmConfig, elder: string, o: { id: string; text: string; question: string | null; saidAt: Date; caregiver: string | null; elderName: string }) {
+  const m = (t: string) => maskPeople(t, o.caregiver, o.elderName);
+  const r = await complete(cfg, ateMessages(m(o.text), o.question ? m(o.question) : null), { apiKey: FIREWORKS_API_KEY, json: true, maxTokens: 200, fallbackText: '{}', providers: extractProviders(cfg) });
+  await logAttempts(svc, elder, 'extract', r.attempts);
+  const meals = parseAte(r.text, o.saidAt);
+  if (meals.length) await svc.from('rafiq_ate').insert(meals.map((x) => ({ ...x, elder_id: elder, message_id: o.id, said_at: o.saidAt.toISOString() })));
+}
+/** Rafiq's message just before this one (a relayed «كلت ولا لسه؟» counts). */
+async function rafiqBefore(svc: SupabaseClient, elder: string, at: string): Promise<string | null> {
+  const { data } = await svc.from('rafiq_messages').select('text').eq('elder_id', elder).eq('role', 'rafiq').lt('created_at', at)
+    .gte('created_at', new Date(Date.parse(at) - 12 * 3600_000).toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  return (data?.text as string | null) ?? null;
+}
+const later = (p: Promise<unknown>) =>
+  (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(p.catch(() => undefined));
+
 type ImageOut = { reply: string; provider: string; action_id?: string } | { asText: string; note: string };
 /** D2: one photo → a fixed reply (or, for "other", a line for the normal chat). */
 async function handleImage(svc: SupabaseClient, user: SupabaseClient, cfg: LlmConfig, rawCfg: unknown, o: {
@@ -408,7 +426,7 @@ Deno.serve(async (req) => {
 
   const lang = textLang(text, fallbackLang);
   const caregiver = await primaryCaretaker(svc, elder);
-  const { data: elderMsg } = await svc.from('rafiq_messages').insert({ elder_id: elder, role: 'elder', text, kind: 'chat', image_path: imagePath }).select('id').single();
+  const { data: elderMsg } = await svc.from('rafiq_messages').insert({ elder_id: elder, role: 'elder', text, kind: 'chat', image_path: imagePath }).select('id, created_at').single();
   await userClient.rpc('rafiq_touch').then(() => undefined, () => undefined);
 
   const save = async (reply: string, provider: string) => {
@@ -481,6 +499,19 @@ Deno.serve(async (req) => {
     if (elderMsg?.id) await svc.from('rafiq_messages').update({ photo_note: img.note }).eq('id', elderMsg.id).then(() => undefined, () => undefined);
   }
 
+  // step37a: may the family know what they ate? null = not asked yet; undefined = before the migration.
+  const { data: share, error: shareErr } = await svc.from('profiles').select('rafiq_meals_sharing').eq('id', elder).maybeSingle();
+  const mealsShared = shareErr ? undefined : (share?.rafiq_meals_sharing as boolean | null);
+  if (!imagePath && mealsShared !== undefined && asksStopSharing(text)) {
+    const r = await userClient.rpc('set_rafiq_meals_sharing', { p_on: false });
+    const reply = r.error ? shareFailed(lang) : shareReply(false, lang, gender);
+    const id = await save(reply, 'action');
+    await logAttempts(svc, elder, 'action', [], { provider: 'fixed', status: r.error ? 'action_failed' : 'meals_private' });
+    return out(200, { reply, provider: 'action', message_id: id });
+  }
+  const before = !imagePath && mealsShared !== undefined && mealsShared !== false && elderMsg?.created_at ? await rafiqBefore(svc, elder, String(elderMsg.created_at)) : null;
+  const ate = imagePath || mealsShared === undefined || mealsShared === false || !elderMsg?.id ? null : ateSignal(text, before);
+
   // 2b. Actions (step34e): add a medicine, send a circle member a message. The model only
   // reads the message (JSON); Rafiq's replies are fixed, and nothing happens without a yes.
   const lastRafiq = async () => {
@@ -501,6 +532,13 @@ Deno.serve(async (req) => {
     confirmId: typeof body.confirm_id === 'string' && UUID_RE.test(body.confirm_id) ? body.confirm_id : null,
   });
   if (act) {
+    // Yes to "may I tell your family what you ate?": keep the meal they had just told Rafiq.
+    if (act.done === 'share_meals' && act.source) {
+      later((async () => {
+        const { data: src } = await svc.from('rafiq_messages').select('id, text, created_at').eq('id', act.source!).eq('elder_id', elder).maybeSingle();
+        if (src) await recordAte(svc, cfg, elder, { id: src.id, text: String(src.text), question: await rafiqBefore(svc, elder, String(src.created_at)), saidAt: new Date(src.created_at), caregiver, elderName });
+      })());
+    }
     const id = await save(act.text, 'action');
     await logAttempts(svc, elder, 'action', [], { provider: 'fixed', status: act.status });
     return out(200, {
@@ -663,7 +701,15 @@ Deno.serve(async (req) => {
     if (!f.ok) { blocked = f.reason; reply = f.text; }
   }
   reply = fillPlaceholders(reply, caregiver, lang).replace(/\*\*|__/g, '');   // no markdown in the chat bubble (live 2026-12-09: «**المحتاج:**»)
-  const id = await save(reply, r.provider);
+  // step37a: they told Rafiq they ate. Allowed → kept for the family; never asked → Rafiq asks now.
+  let shareId: string | null = null;
+  if (ate && mealsShared === true) {
+    later(recordAte(svc, cfg, elder, { id: elderMsg!.id, text, question: before, saidAt: new Date(elderMsg!.created_at), caregiver, elderName }));
+  } else if (ate && !blocked && r.provider !== 'canned') {
+    shareId = await offerShareMeals(svc, { elder, source: elderMsg!.id, lang });
+    if (shareId) reply = `${reply}\n\n${shareAsk(lang, gender)}`;
+  }
+  const id = await save(reply, shareId ? 'ate_ask' : r.provider);
   await logAttempts(svc, elder, 'chat', r.attempts, blocked ? { provider: r.provider, status: `blocked_${blocked}` } : undefined);
   if (langNote) await logAttempts(svc, elder, 'chat', [], { provider: r.provider, status: langNote });
   if (genderNote) await logAttempts(svc, elder, 'chat', [], { provider: r.provider, status: genderNote });
@@ -675,5 +721,5 @@ Deno.serve(async (req) => {
   const task = extractAfter(svc, cfg, elder, text, elderMsg?.id ?? null, caregiver, elderName).catch(() => undefined);
   (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(task);
 
-  return out(200, { reply, provider: r.provider, message_id: id, ...(blocked ? { blocked } : {}) });
+  return out(200, { reply, provider: r.provider, message_id: id, ...(blocked ? { blocked } : {}), ...(shareId ? { confirm: true, action_id: shareId } : {}) });
 });

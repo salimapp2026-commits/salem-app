@@ -11,6 +11,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
+import { loadA11y } from '@/stores/a11yStore';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { FallCheckOverlay } from '@/components/band/FallCheckOverlay';
@@ -80,6 +81,9 @@ export default function App() {
   const [entranceDone, setEntranceDone] = useState(false);
   const [navReady, setNavReady] = useState(false);
   useForegroundTasks();
+  // Text size, contrast and voice speed follow the signed-in person.
+  const me = useAuthStore((s) => s.user?.id) ?? null;
+  useEffect(() => { void loadA11y(me); }, [me]);
   useBandBle();
 
   useEffect(() => {

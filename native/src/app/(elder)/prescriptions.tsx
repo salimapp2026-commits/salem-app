@@ -2,7 +2,8 @@
 // RLS lets the elder see their own (elder_id = auth.uid()). Family members
 // with health perm reach the same data through the doctor drilldown; this
 // screen is the elder's own view.
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
 import { useQuery } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty, FieldScreen, SubHeader } from '@/components/dashboard';
 import { supabase } from '@/lib/supabase';

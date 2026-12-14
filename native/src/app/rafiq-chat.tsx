@@ -18,7 +18,8 @@
 // The elder talks about themselves; caregivers and doctors ask about the elder they
 // look after (Rafiq's details screen, /rafiq, is one tap away).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Image, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Keyboard, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { RoleTabBar } from '@/components/dashboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,7 +49,9 @@ import * as C from '@/lib/rafiqChat/consentCopy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardPad } from '@/lib/keyboardPad';
 import { useQueryClient } from '@tanstack/react-query';
+import { SHOW_RAFIQ_VOICE } from '@/lib/hiddenUi';
 import { speak, speechAvailable, stopSpeaking, useSpeaking } from '@/lib/speech';
+import { useA11y } from '@/stores/a11yStore';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
 import { colors, radius, textStyle, type TextToken } from '@/theme/tokens';
 
@@ -331,8 +334,13 @@ export function RafiqChatView(p: RafiqChatProps) {
   // Frame 187:3053: an open mood question sits at the top, under Voice / Chat.
   const moodMsg = p.isElder && mode === 'chat' ? [...p.msgs].reverse().find((m) => m.mood && !m.moodPicked) : undefined;
   const speaking = useSpeaking();
+  // "Read messages aloud" in Language and accessibility: the speaker beside each message.
+  // (Voice has its own button and stays as it is.)
+  const readButtons = useA11y((s) => s.prefs.read_aloud);
   useEffect(() => () => stopSpeaking(), []);
 
+  // The speaker beside a message also stops the reading.
+  const onSpeaker = (text: string) => (speaking ? stopSpeaking() : void readAloud(text));
   const readAloud = async (text: string) => {
     const ok = await speak(text, p.lang);
     setTtsMissing(!ok);
@@ -360,7 +368,7 @@ export function RafiqChatView(p: RafiqChatProps) {
         ) : null}
       </View>
 
-      <View style={styles.modes}>
+      {SHOW_RAFIQ_VOICE ? <View style={styles.modes}>
         {(['talk', 'chat'] as const).map((m) => {
           const on = mode === m;
           const c = on ? colors.textInverse : '#000000';
@@ -371,7 +379,7 @@ export function RafiqChatView(p: RafiqChatProps) {
             </Pressable>
           );
         })}
-      </View>
+      </View> : null}
 
       {p.elders.length > 1 ? (
         <View style={styles.elders}>
@@ -384,7 +392,7 @@ export function RafiqChatView(p: RafiqChatProps) {
       ) : null}
 
       {moodMsg && !p.noElder ? (
-        <View style={styles.moodTop}>
+        <View style={[styles.moodTop, !SHOW_RAFIQ_VOICE && styles.moodTopAlone]}>
           <Text style={styles.moodTitle}>{t('rc.howFeel')}</Text>
           <MoodFaces onPick={(v) => p.onMood(moodMsg.id, v)} notice={p.moodNotice} />
         </View>
@@ -393,7 +401,7 @@ export function RafiqChatView(p: RafiqChatProps) {
       {p.noElder ? (
         <Text style={styles.empty}>{t('rc.noElder')}</Text>
       ) : mode === 'chat' ? (
-        <ChatList {...p} onRead={readAloud} ttsMissing={ttsMissing} />
+        <ChatList {...p} onRead={onSpeaker} speaking={speaking} ttsMissing={ttsMissing} readButtons={readButtons} />
       ) : (
         <TalkPanel {...p} speaking={speaking} ttsMissing={ttsMissing} onRead={readAloud} />
       )}
@@ -404,7 +412,7 @@ export function RafiqChatView(p: RafiqChatProps) {
   );
 }
 
-function ChatList(p: RafiqChatProps & { onRead: (text: string) => void; ttsMissing: boolean }) {
+function ChatList(p: RafiqChatProps & { onRead: (text: string) => void; speaking: boolean; ttsMissing: boolean; readButtons: boolean }) {
   const list = useRef<FlatList<StoredMsg>>(null);
   const toEnd = useCallback(() => {
     list.current?.scrollToEnd({ animated: true });
@@ -463,9 +471,9 @@ function ChatList(p: RafiqChatProps & { onRead: (text: string) => void; ttsMissi
                 <Text style={styles.cardText}>{m.text}</Text>
               </View>
             )}
-            {speechAvailable ? (
-              <Pressable onPress={() => p.onRead(m.text)} hitSlop={8} style={styles.read} accessibilityRole="button" accessibilityLabel={t('rc.readAloud')}>
-                <SpeakerIcon size={20} />
+            {speechAvailable && p.readButtons ? (
+              <Pressable onPress={() => p.onRead(m.text)} hitSlop={8} style={styles.read} accessibilityRole="button" accessibilityLabel={t(p.speaking ? 'rc.stopReading' : 'rc.readAloud')}>
+                {p.speaking ? <Feather name="square" size={18} color={colors.primary} /> : <SpeakerIcon size={20} />}
               </Pressable>
             ) : null}
           </View>
@@ -794,6 +802,7 @@ const styles = StyleSheet.create({
   consentErr: { ...textStyle(T.small), color: colors.alertCritical },
 
   moodTop: { marginTop: 69, marginLeft: 19, width: 353, gap: 28 },
+  moodTopAlone: { marginTop: 23 },   // the Voice / Chat switch above it is hidden
   moodTitle: { ...textStyle({ size: 20, line: 26, weight: 700 }), color: '#1a237e', marginLeft: 1, textAlign: 'left' },
   moodBox: { gap: 8 },
   faces: { flexDirection: 'row', gap: 8 },

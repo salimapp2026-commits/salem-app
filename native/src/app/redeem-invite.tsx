@@ -6,7 +6,8 @@
 // generating a short numeric code — keeps the UX honest about what the
 // security model is (anyone with the token can redeem until expiry).
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { FieldScreen, SubHeader } from '@/components/dashboard';
 import { Card } from '@/components/Card';

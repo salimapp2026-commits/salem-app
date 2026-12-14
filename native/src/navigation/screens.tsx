@@ -41,6 +41,8 @@ import ScreenDoctorPatientId from '@/app/(doctor)/patient/[id]';
 import ScreenDoctorPrescribe from '@/app/(doctor)/prescribe';
 import ScreenDoctorVisitNew from '@/app/(doctor)/visit/new';
 import ScreenDoctorVisitVisitId from '@/app/(doctor)/visit/[visitId]';
+import ScreenDoctorMore from '@/app/(doctor)/more';
+import ScreenAccessibility from '@/app/accessibility';
 import ScreenDoctorAlerts from '@/app/(doctor)/alerts';
 import ScreenNotifications from '@/app/notifications';
 import ScreenSettings from '@/app/settings';
@@ -92,6 +94,8 @@ export const SCREENS: Partial<Record<RouteName, ComponentType>> = {
   '/(doctor)/visit/new': ScreenDoctorVisitNew,
   '/(doctor)/visit/[visitId]': ScreenDoctorVisitVisitId,
   '/(doctor)/alerts': ScreenDoctorAlerts,
+  '/(doctor)/more': ScreenDoctorMore,
+  '/accessibility': ScreenAccessibility,
   '/notifications': ScreenNotifications,
   '/settings': ScreenSettings,
   '/plans': ScreenPlans,

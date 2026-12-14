@@ -2,7 +2,8 @@
 // via query). RLS only lets a doctor with health perm insert, with
 // prescribed_by = self, so the insert is safe even though it's a direct call.
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { FieldScreen, SubHeader } from '@/components/dashboard';
 import { Card } from '@/components/Card';

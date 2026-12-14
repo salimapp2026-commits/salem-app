@@ -1,7 +1,8 @@
 // Pieces the Figma frames share: the white round back button, a screen
 // header (back + big title, "Settings" frame), and the white menu row.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { safeBack } from '@/lib/nav';
 import { ArrowLeftIcon } from '@/components/icons';

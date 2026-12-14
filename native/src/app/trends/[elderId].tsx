@@ -1,7 +1,8 @@
 // Trend Watch detail — opened from the caregiver dashboard's "Trends" card.
 // One 28-day chart per metric with the usual range shaded, the plain-language
 // explanation and the allowed next steps. Data is read-health protected by RLS.
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/Button';

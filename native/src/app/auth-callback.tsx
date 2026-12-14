@@ -5,7 +5,8 @@
 //   confirmation  → signed in, go to the role router
 //   error         → readable error
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { Screen } from '@/components/Screen';
 import { Button } from '@/components/Button';

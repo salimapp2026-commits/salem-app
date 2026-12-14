@@ -3,7 +3,8 @@
 // in one place" · Message Dr. … · Invite a member. The caregiver screen keeps its own
 // management cards (roles, remove, invites) under this.
 import { Feather } from '@react-native-vector-icons/feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Text } from '@/components/Text';
 import { FrameHeader } from '@/components/FrameHeader';
 import { formatClock, t, tf } from '@/lib/i18n';
 import { colors, fontFor } from '@/theme/tokens';
@@ -37,13 +38,8 @@ export function CircleOverview({ elderName, pronoun, members, myId, updatedAt, o
   messaging?: boolean;
 }) {
   const family = members.filter((m) => m.member_role !== 'doctor');
-  const doctors = members.filter((m) => m.member_role === 'doctor');
-  const doctor = doctors[0];
+  const doctor = members.find((m) => m.member_role === 'doctor');
   const anyShared = family.some((m) => m.can_read_health || m.can_read_location);
-  const nameOf = (m: OverviewMember, fallback: string) => {
-    const n = m.name?.trim() || fallback;
-    return m.user_id === myId ? `${n} · ${t('co.you')}` : n;
-  };
   return (
     <View>
       <FrameHeader size="large" onBack={onBack} />
@@ -62,15 +58,7 @@ export function CircleOverview({ elderName, pronoun, members, myId, updatedAt, o
         </View>
       </View>
 
-      <View style={styles.card}>
-        <Row label={t('co.owner')} name={elderName} sub={tf('co.ownerSub', { his: pronoun })} icon="user" />
-        {family.map((m) => (
-          <Row key={m.user_id} label={t('co.family')} name={nameOf(m, t('co.familyMember'))} sub={familySees(m)} icon="users" />
-        ))}
-        {doctors.map((m) => (
-          <Row key={m.user_id} label={t('co.doctor')} name={nameOf(m, t('co.doctor'))} sub={t('co.doctorSub')} icon="activity" />
-        ))}
-      </View>
+      <MembersCard elderName={elderName} pronoun={pronoun} members={members} myId={myId} />
 
       <View style={styles.caption}><Text style={styles.captionText}>{t('co.caption')}</Text></View>
 
@@ -85,6 +73,34 @@ export function CircleOverview({ elderName, pronoun, members, myId, updatedAt, o
         <Text style={[styles.actionText, { color: colors.surface }]}>{t('ec.invite')}</Text>
         <Feather name="user-plus" size={20} color={colors.surface} />
       </Pressable>
+    </View>
+  );
+}
+
+/** The members list: Owner, Family and Doctor rows. The caregiver circle (187:1021) and, since
+ *  14 Dec, the elder's own circle (187:780) draw the same card. "· You" marks the reader. */
+export function MembersCard({ elderName, pronoun, members, myId, elderIsMe, style }: {
+  elderName: string;
+  pronoun?: string;
+  members: OverviewMember[];
+  myId: string | undefined;
+  /** The elder is reading their own circle. */
+  elderIsMe?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const nameOf = (m: OverviewMember, fallback: string) => {
+    const n = m.name?.trim() || fallback;
+    return m.user_id === myId ? `${n} · ${t('co.you')}` : n;
+  };
+  return (
+    <View style={[styles.card, style]}>
+      <Row label={t('co.owner')} name={elderIsMe ? `${elderName} · ${t('co.you')}` : elderName} sub={elderIsMe ? t('co.ownerSubMe') : tf('co.ownerSub', { his: pronoun ?? t('hr.their') })} icon="user" />
+      {members.filter((m) => m.member_role !== 'doctor').map((m) => (
+        <Row key={m.user_id} label={t('co.family')} name={nameOf(m, t('co.familyMember'))} sub={familySees(m)} icon="users" />
+      ))}
+      {members.filter((m) => m.member_role === 'doctor').map((m) => (
+        <Row key={m.user_id} label={t('co.doctor')} name={nameOf(m, t('co.doctor'))} sub={t('co.doctorSub')} icon="activity" />
+      ))}
     </View>
   );
 }
@@ -116,7 +132,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   // Frame 187:1021: title Inter 700 32/1.6 at (20, 192); badges at (20, 260) w352 space-between.
   title: { marginLeft: 20, marginTop: 59, fontFamily: fontFor(700), fontSize: 32, lineHeight: 51, color: colors.textInverse, textAlign: 'left' },
-  badges: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 20, marginTop: 17, width: 352 },
+  badges: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 20, marginTop: 17, width: 352, flexWrap: 'wrap', rowGap: 8 },
   badge: { borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
   badgeText: { fontFamily: fontFor(600), fontSize: 11, lineHeight: 18 },
   // Members card white r16 p20 gap12 at (23, 312) w343.

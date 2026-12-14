@@ -1,6 +1,7 @@
 // Shown for any screen that hasn't moved to the native app yet, so the app
 // stays navigable during the migration (docs/NATIVE_SCREEN_STATUS.md).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from '@/navigation/router';
 import { colors, radius, space, type } from '@/theme/tokens';

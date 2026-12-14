@@ -11,7 +11,8 @@
 // (a softer view: no alert list), a doctor comes from a patient file.
 // Brand colours: indigo #261CC1 header, blue #3A9AFF accents, #F5F5F5 sheet.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery } from '@tanstack/react-query';

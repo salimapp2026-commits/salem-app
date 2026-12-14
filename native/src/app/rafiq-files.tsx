@@ -4,7 +4,8 @@
 // Doctors never (same rule). Each entry: the date, Rafiq's careful summary (never a
 // diagnosis, never "normal") and the photo itself, through a short-lived signed link.
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { FieldScreen, SubHeader } from '@/components/dashboard';
 import { useLocalSearchParams } from '@/navigation/router';
 import { supabase } from '@/lib/supabase';

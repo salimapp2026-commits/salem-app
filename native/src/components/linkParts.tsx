@@ -3,7 +3,8 @@
 // big white headline and a light sub-line; and the four 64×80 digit blocks on the
 // white 32-radius card. Inter in the frames; Noto Sans Arabic at the same sizes.
 import type { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { I18nManager } from 'react-native';
@@ -22,7 +23,7 @@ export function LinkShell({ title, headline, sub, children }: { title: string; h
               <Path d="M12.5 15l-5-5 5-5" stroke={colors.primary} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </Svg>
           </Pressable>
-          <Text style={styles.navTitle} numberOfLines={1}>{title}</Text>
+          <Text style={styles.navTitle} numberOfLines={2}>{title}</Text>
           <View style={styles.navSpacer} />
         </View>
         {headline ? (

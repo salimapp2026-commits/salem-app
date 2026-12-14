@@ -3,7 +3,8 @@
 // reminder_event_respond. Status chips are color-coded; pending due items
 // show a primary "Done" button. A meal from a Rafiq food plan (step35c) shows the meal
 // and "Ask Rafiq for the recipe", which opens the Rafiq chat with «وصفة <meal>».
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FieldCard, FieldEmpty, FieldScreen, SubHeader } from '@/components/dashboard';
 import { supabase } from '@/lib/supabase';

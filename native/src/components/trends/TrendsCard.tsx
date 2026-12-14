@@ -2,7 +2,8 @@
 // learning (day x of N), all usual, something to watch, alerts to look at, or
 // readings that stopped arriving. Reads Rafiq's tables (lib/rafiqCard.ts);
 // tapping opens the Rafiq screen for this elder.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useRafiqCard } from '@/lib/rafiq';

@@ -1,7 +1,8 @@
 // Bottom-sheet detail for a notification on the family/doctor side.
 // Marks as read, and if the source is a health alert, exposes an
 // "acknowledge" action that calls acknowledge_health_alert.
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, space, touch, type } from '@/theme/tokens';

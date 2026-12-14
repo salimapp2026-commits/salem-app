@@ -8,7 +8,8 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BellIcon } from '@/components/icons';
 import { RoleTabBar } from '@/components/dashboard';
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
   search: { marginStart: 17, width: 364, minHeight: 36, borderRadius: 8, backgroundColor: '#f5f5f5', flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 16 },
   searchInput: { flex: 1, fontFamily: fontFor(400), fontSize: 16, color: '#151934', paddingVertical: 4, textAlign: 'left' },
   // Pills gap8 at (42, 122): 1 px #e6e6e6, r6, px10 py5, icon 18 + 14/500 white.
-  pills: { flexDirection: 'row', gap: 8, marginStart: 42, marginTop: 0 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginStart: 42, marginTop: 0 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#e6e6e6', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5, minHeight: 34 },
   pillOn: { backgroundColor: '#ffffff' },
   pillText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 22, color: '#ffffff' },

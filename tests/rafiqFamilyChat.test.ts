@@ -100,6 +100,7 @@ describe('the caregiver payload', () => {
     }
   });
 
+  // The shared daily mood answer is a fixed line outside this payload (rafiqFamilyMood.test.ts).
   it('the elder\'s chat text never reaches it (nor plans, mood, files)', async () => {
     const { msgs } = await payload();
     const all = JSON.stringify(msgs);
@@ -162,7 +163,7 @@ describe('"what did my dad tell Rafiq?" is refused', () => {
   const ASKS = [
     'what did my dad tell Rafiq?', 'What did he say to you?', 'What does my mother talk about with Rafiq?', 'show me his chats',
     'can I read her messages with Rafiq?', 'بابا قالك إيه؟', 'ماما بتقول إيه لرفيق؟', 'ورّيني كلامه مع رفيق', 'هو بيكلم رفيق في إيه؟',
-    'أبويا حكالك حاجة؟', 'رسايلها لرفيق فيها إيه؟',
+    'أبويا حكالك حاجة؟', 'رسايلها لرفيق فيها إيه؟', 'هو قال ايه لرفيق؟', 'قالت إيه رفيق',
   ];
   const NOT = [
     'did he take his Concor?', 'الدكتور قال ياخد الدوا إمتى؟', 'ضغطه كام النهارده؟', 'what did the doctor say about his pressure?',

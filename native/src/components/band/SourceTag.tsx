@@ -1,7 +1,8 @@
 // Tiny pill that marks a reading as coming from the Salem Band — and, for a band heart-rate
 // / oxygen reading below the quality threshold, "Salem Band · beta" (founder, 2026-12-03;
 // it used to say "weak signal"). Rule in lib/bandTag.ts.
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { bandTagKey } from '@/lib/bandTag';
 import { t } from '@/lib/i18n';

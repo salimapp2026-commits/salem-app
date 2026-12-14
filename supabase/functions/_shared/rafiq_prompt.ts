@@ -315,7 +315,7 @@ export function isQuestion(text: string): boolean {
   return Q_START.includes(first);
 }
 
-const mentionsMedicine = (t: string) => {
+export const mentionsMedicine = (t: string) => {
   const n = normalise(t);
   return MED_WORDS.some((w) => {
     const x = normalise(w).trim();

@@ -10,7 +10,8 @@
 //   Get help  → confirm_band_fall() → critical alert now
 //   no answer → the server's 30-second job alerts the family
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';

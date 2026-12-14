@@ -27,6 +27,8 @@ export const ROUTES = [
   '/(elder)',
   '/(elder)/vitals',
   '/(elder)/more',
+  '/(doctor)/more',
+  '/accessibility',
   '/(elder)/circle',
   '/(family)/more',
   '/dev/preview',

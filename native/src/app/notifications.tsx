@@ -8,7 +8,8 @@
 // Lists everything recent_notifications() returns for the signed-in user and
 // opens the existing detail sheet (mark-read / acknowledge) on tap.
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery } from '@tanstack/react-query';

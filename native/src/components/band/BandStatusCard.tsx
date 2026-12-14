@@ -6,7 +6,8 @@
 //   wrist       "On the wrist" / "Off the wrist since 10:40"
 //   worn today  "Worn today: 7 h 20 min" (from the 10-minute step blocks)
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Feather } from '@react-native-vector-icons/feather';
 import { agoLabel, syncState, useBandStatus } from '@/lib/band';
 import { formatTime, t, tf } from '@/lib/i18n';

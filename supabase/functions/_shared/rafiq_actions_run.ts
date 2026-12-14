@@ -22,6 +22,7 @@ import {
   RELAYS_PER_DAY, VIA_RAFIQ, actionMessages, askText, asksAddMedicine, asksMessageElder, asksMessageMember, cancelText, doneText, failText, limitText,
   maskContacts, medicinePush, merge, messagePush, nextAsk, onlyFamily, parseAction, pickContact, relayPush, relayText, unmaskContacts, yesNo,
 } from './rafiq_actions.ts';
+import { shareAsk, shareFailed, shareReply } from './rafiq_ate.ts';
 
 type ChatMsg = { role: 'system' | 'user' | 'assistant'; content: string };
 export type ActionDeps = {
@@ -35,7 +36,7 @@ export type ActionDeps = {
   lastRafiq: () => Promise<string | null>;
   now?: Date;
 };
-export type ActionResult = ActionReply & { done?: ActionKind; medicine_added?: boolean; status: string; action_id?: string };
+export type ActionResult = ActionReply & { done?: ActionKind; medicine_added?: boolean; status: string; action_id?: string; source?: string | null };
 
 type Row = { id: string; elder_id: string; kind: ActionKind; draft: Draft & { asked_at?: string }; expires_at: string };
 type Tpl = { lang: Lang; g: Gender; contacts: Contact[]; elderFirst: string };
@@ -86,7 +87,7 @@ async function confirmed(deps: ActionDeps, row: Row, text: string, confirmId: st
   const fresh = !!row.draft.asked_at && now.getTime() - new Date(row.draft.asked_at).getTime() < CONFIRM_MINUTES * 60_000;
   // 'paper_offer' (step35a): Rafiq's reading of a medical paper that ends with "add X to the history?"
   const last = await deps.lastRafiq();
-  return fresh && (last === 'action' || last === 'paper_offer' || last === 'plan_offer') ? 'run' : 'reask';
+  return fresh && (last === 'action' || last === 'paper_offer' || last === 'plan_offer' || last === 'ate_ask') ? 'run' : 'reask';
 }
 
 const first = (s: string | null | undefined) => (s ?? '').trim().split(/\s+/)[0] ?? '';
@@ -155,6 +156,36 @@ export async function offerMeals(svc: SupabaseClient, o: { author: string; elder
   return error ? null : ((data as { id?: string } | null)?.id ?? null);
 }
 
+// ── share_meals (step37a) ───────────────────────────────────────────────────────
+/** "May I tell your family what you ate?", with its Yes button. Once a week at most, and never
+ *  again after a yes or a no (profiles.rafiq_meals_sharing). null = don't ask now. */
+export async function offerShareMeals(svc: SupabaseClient, o: { elder: string; source: string; lang: Lang; now?: Date }): Promise<string | null> {
+  const now = o.now ?? new Date();
+  const { count, error: e } = await svc.from('rafiq_actions').select('id', { count: 'exact', head: true })
+    .eq('author_id', o.elder).in('kind', ['share_meals']).gte('created_at', new Date(now.getTime() - 7 * 86400_000).toISOString());
+  if (e || (count ?? 0) > 0) return null;
+  await svc.from('rafiq_actions').update({ status: 'cancelled', draft: {}, updated_at: now.toISOString() }).eq('author_id', o.elder).eq('status', 'open');
+  const d: Draft & { asked_at: string } = { source: o.source, asked: 'confirm', asked_at: now.toISOString(), lang: o.lang };
+  const { data, error } = await svc.from('rafiq_actions').insert({
+    author_id: o.elder, elder_id: o.elder, kind: 'share_meals', draft: d, expires_at: new Date(now.getTime() + DRAFT_MINUTES * 60_000).toISOString(),
+  }).select('id').single();
+  return error ? null : ((data as { id?: string } | null)?.id ?? null);
+}
+/** Yes / no to it, saved with the elder's own sign-in. Anything else: not an answer, asked again later. */
+async function shareTurn(deps: ActionDeps, row: Row, text: string, confirmId: string | null | undefined, lang: Lang, g: Gender, now: Date): Promise<ActionResult | null> {
+  const c = await confirmed(deps, row, text, confirmId, now);
+  if (c === 'reask') {
+    await save(deps.svc, row, row.elder_id, row.elder_id, 'share_meals', { ...row.draft, asked_at: now.toISOString() } as Draft, now);
+    return { confirm: true, text: shareAsk(lang, g), status: 'action_confirm', action_id: row.id };
+  }
+  if (c === 'other') { await close(deps.svc, row.id, 'cancelled'); return null; }
+  const source = row.draft.source ?? null;
+  if (!(await claim(deps.svc, row.id))) return { text: dupText(lang), status: 'action_dup' };
+  const r = await deps.user.rpc('set_rafiq_meals_sharing', { p_on: c === 'run' });
+  if (r.error) return { text: shareFailed(lang), status: 'action_failed' };
+  return c === 'run' ? { text: shareReply(true, lang, g), status: 'action_done', done: 'share_meals', source } : { text: shareReply(false, lang, g), status: 'action_cancelled' };
+}
+
 /** Yes → add_health_condition / add_meal_reminders with the person's OWN sign-in (the elder,
  *  or the primary caretaker): the server checks can_manage_medicines. */
 async function runCondition(deps: ActionDeps, row: Row, lang: Lang, g: Gender): Promise<ActionResult> {
@@ -203,6 +234,11 @@ export async function elderAction(deps: ActionDeps, o: {
   if (row && row.kind === 'message_elder') { await close(svc, row.id, 'cancelled'); row = null; }
   lang = replyLang(row, text, !!o.confirmId, lang); tpl.lang = lang;
 
+  if (row && row.kind === 'share_meals') {
+    const r = await shareTurn(deps, row, text, o.confirmId, lang, g, now);
+    if (r) return r;
+    row = null;
+  }
   if (row && (row.kind === 'add_condition' || row.kind === 'add_meals')) {
     const r = await conditionTurn(deps, row, text, o.confirmId, lang, g, tpl, now);
     if (r) return r;
@@ -301,7 +337,10 @@ export async function familyAction(deps: ActionDeps, o: {
   }
 
   if (row) {
-    const c = await confirmed(deps, row, o.text, o.confirmId, now);
+    // «ابعت له اهلا» starts like a yes ("ابعت"): with more words it is a NEW message, and taking it
+    // as a yes would send the old words.
+    const newWords = !o.confirmId && asksMessageElder(o.text, o.elderFirst) && o.text.trim().split(/\s+/).length > 2;
+    const c = newWords ? 'other' : await confirmed(deps, row, o.text, o.confirmId, now);
     if (c === 'no') { await close(svc, row.id, 'cancelled'); return { text: noHonorific(cancelText(o.lang, null)), status: 'action_cancelled' }; }
     if (c === 'reask') return ask(svc, row, o.me, o.elder, 'message_elder', row.draft, tpl, now);
     if (c === 'run') {

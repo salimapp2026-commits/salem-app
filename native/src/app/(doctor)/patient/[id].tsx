@@ -3,7 +3,8 @@
 // at the RLS layer, so this screen does not query any location-bearing
 // table — defense in depth.
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useFocusEffect, useLocalSearchParams, useRouter } from '@/navigation/router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/Button';

@@ -2,7 +2,8 @@
 // Store-submission baseline. Replace the placeholders and have counsel review
 // before public launch. Critically, the medical disclaimer below is
 // non-negotiable for a health-adjacent app.
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { FieldScreen, SubHeader } from '@/components/dashboard';
 import { colors, fonts, space, type } from '@/theme/tokens';
 

@@ -10,7 +10,8 @@
 //   • Tapping a row also exposes an "Open patient file" button that routes
 //     into the per-patient drilldown — doctors typically need that next
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/Button';

@@ -15,9 +15,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#eeedff', alignItems: 'center', justifyContent: 'center' },
   featureText: { flex: 1, fontFamily: fontFor(400), fontSize: 14, color: '#1e1b4b', textAlign: 'left' },
-  cta: { marginTop: 24, height: 48, borderRadius: 14, backgroundColor: '#261cc1', alignItems: 'center', justifyContent: 'center' },
+  cta: { marginTop: 24, minHeight: 48, borderRadius: 14, backgroundColor: '#261cc1', alignItems: 'center', justifyContent: 'center' },
   ctaDisabled: { opacity: 0.55 },
   ctaLabel: { fontFamily: fontFor(600), fontSize: 15, color: '#ffffff' },
   notice: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 20, color: '#4c5671', textAlign: 'center', marginTop: 12 },

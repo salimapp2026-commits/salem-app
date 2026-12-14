@@ -7,7 +7,8 @@
 // Doctors can't add anyone (L1). Below the frame's parts the same code shows as a Salem QR
 // (camera scanning approved 2026-12-11), for /link/scan on the other phone.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import QRCode from 'react-native-qrcode-svg';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/navigation/router';

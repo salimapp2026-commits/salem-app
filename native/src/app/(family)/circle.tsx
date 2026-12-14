@@ -22,10 +22,9 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useRouter } from '@/navigation/router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '@/components/Card';

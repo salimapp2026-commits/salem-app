@@ -12,15 +12,16 @@
 import { useMemo } from 'react';
 import { Fragment } from 'react';
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/navigation/router';
 import { TabBar, TABS_FOR, type TabKey } from '@/components/dashboard';
 import { SosButton } from '@/components/SosButton';
 import { VitalCards, bandLine } from '@/components/VitalCards';
 import { Avatar } from '@/components/Avatar';
-import { CareTriangle, DoubleCheckIcon, PhoneIcon } from '@/components/icons';
+import { BellIcon, CareTriangle, DoubleCheckIcon, MessageCircleIcon, PhoneIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { useCircleCorners, useElderStats, useTodayDoses } from '@/lib/elderHomeData';
 import { useElderLocation } from '@/lib/locationPrompt';
@@ -75,9 +76,22 @@ export default function ElderHome() {
   const location = useElderLocation(true);
   const name = useAuthStore((s) => (s.user?.user_metadata as { full_name?: string } | undefined)?.full_name ?? null);
 
+  // The bell's dot (same count and cache as Profile's Notifications row).
+  const unread = useQuery({
+    queryKey: ['unread', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data } = await supabase.rpc('unread_notification_count', { p_elder_id: userId });
+      return (data as number | null) ?? 0;
+    },
+  });
+
   return (
     <ElderHomeView
       name={name}
+      unread={unread.data ?? 0}
+      onBell={() => router.push('/notifications')}
+      onMessages={() => router.push('/messages')}
       onEditMeds={() => router.push('/medicines')}
       onHeartRate={() => router.push('/heart-rate')}
       onActivity={() => router.push('/activity')}
@@ -120,10 +134,14 @@ export type ElderHomeProps = {
   onActivity?: () => void;
   /** The band badge → the elder's band screen. */
   onBand?: () => void;
+  /** Unread notifications (the bell's dot). */
+  unread?: number;
+  onBell?: () => void;
+  onMessages?: () => void;
 };
 
 /** The screen itself, data in, events out — also rendered by the emulator-only design preview. */
-export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab, locationOff, onLocationSettings, name, onEditMeds, onHeartRate, onActivity, onBand }: ElderHomeProps) {
+export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, busy, onTook, onRemind, onTab, locationOff, onLocationSettings, name, onEditMeds, onHeartRate, onActivity, onBand, unread, onBell, onMessages }: ElderHomeProps) {
   const call = (phone: string | null) => phone && void Linking.openURL(`tel:${phone}`);
   const caregiverPhone = dialable(caregiver?.phone_e164);
   const doctorPhone = dialable(doctor?.phone_e164);
@@ -133,6 +151,12 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.logoRow}>
           <View style={styles.meAvatar}><Avatar displayName={name ?? null} size={40} /></View>
+          <Pressable onPress={onBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={t('more.notifications')} hitSlop={6}>
+            <BellIcon dot={(unread ?? 0) > 0} />
+          </Pressable>
+          <Pressable onPress={onMessages} style={styles.bubble} accessibilityRole="button" accessibilityLabel={t('messages.title')} hitSlop={{ top: 10, bottom: 10, left: 4, right: 12 }}>
+            <MessageCircleIcon size={28} color={colors.textInverse} width={1.5} />
+          </Pressable>
           <Image source={require('@/assets/brand/wordmark-white.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Salem" />
         </View>
 
@@ -140,7 +164,7 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
           <SosButton variant="pill" />
           {s && s.band.kind !== 'none' ? (
             <Pressable onPress={onBand} disabled={!onBand} accessibilityRole="button" style={[styles.badge, s.band.kind !== 'connected' && styles.badgeNeutral]}>
-              <Text style={[styles.badgeText, s.band.kind !== 'connected' && styles.badgeTextNeutral]}>
+              <Text maxScale={1.35} style={[styles.badgeText, s.band.kind !== 'connected' && styles.badgeTextNeutral]}>
                 {bandLine(s.band)}
               </Text>
             </Pressable>
@@ -292,7 +316,7 @@ export function CareCircle({ band, caregiver, doctor, width: fixedW, lineColor }
           ? <Text style={[styles.youBand, band.kind === 'hc_sync' && styles.youBandNeutral]} numberOfLines={1}>{bandLine(band)}</Text>
           : <View style={styles.youBandSpace} />}
         <View style={[styles.avatar, styles.avatarYou]}>
-          <Text style={styles.avatarText}>{t('eh.you')}</Text>
+          <Text maxScale={1} style={styles.avatarText}>{t('eh.you')}</Text>
         </View>
       </View>
       <View style={[styles.abs, styles.centre, { left: 141 + dx, top: 161 }]}>
@@ -308,7 +332,7 @@ function Corner({ left, member, fallbackInitial, empty, tint }: { left: number; 
   return (
     <View style={[styles.abs, styles.cornerNode, { left, top: 212 }]}>
       <View style={[styles.avatar, { backgroundColor: tint }]}>
-        <Text style={styles.avatarText}>{member ? initials(member.display_name, fallbackInitial) : fallbackInitial}</Text>
+        <Text maxScale={1} style={styles.avatarText}>{member ? initials(member.display_name, fallbackInitial) : fallbackInitial}</Text>
       </View>
       <Text style={styles.memberName} numberOfLines={1}>{member?.display_name || empty}</Text>
     </View>
@@ -324,10 +348,13 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.9 },
   abs: { position: 'absolute' },
 
-  // Frame 187:1234: wordmark 269 × 97 at (135, 71) running off the right edge, avatar at (26, 95).
+  // Frame 187:1234 (14 Dec): avatar 40 at (27, 96) · bell 36 at (86, 103) · message bubble
+  // 35 × 28 at (133, 108) · wordmark 187 × 67 at (218, 87), running off the right edge.
   logoRow: { height: 92, marginTop: 24 },
-  meAvatar: { position: 'absolute', left: 26, top: 24 },
-  logo: { position: 'absolute', right: -11, top: 0, width: 269, height: 97 },
+  meAvatar: { position: 'absolute', left: 27, top: 25 },
+  bell: { position: 'absolute', left: 86, top: 32, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  bubble: { position: 'absolute', left: 133, top: 37, width: 35, height: 28, alignItems: 'center', justifyContent: 'center' },
+  logo: { position: 'absolute', right: -12, top: 16, width: 187, height: 67 },
 
   sosRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 25, paddingEnd: 47 },
   badge: { marginTop: 9, backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },

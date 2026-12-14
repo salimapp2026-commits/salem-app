@@ -15,9 +15,9 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/Text';
 import { AlarmClockPlusIcon } from '@/components/icons';
 import { supabase } from '@/lib/supabase';
 import { currentPosition } from '@/lib/currentPosition';

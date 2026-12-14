@@ -242,6 +242,7 @@ export default function CaregiverCircle() {
 
             <InviteForm
               circleId={elderCircle.circle_id}
+              elderId={elderCircle.elder_id}
               onCreated={() => {
                 qc.invalidateQueries({ queryKey: ['circle-invites', elderCircle.circle_id] });
               }}
@@ -334,19 +335,27 @@ function ElderOnboardingCard() {
 
 function InviteForm({
   circleId,
+  elderId,
   onCreated,
 }: {
   circleId: string;
+  elderId: string;
   onCreated: () => void;
 }) {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<InviteRole>('family');
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
     setError(null);
+    // A doctor joins only after the subscription: the payment page, then the one-time code.
+    if (role === 'doctor') {
+      router.push({ pathname: '/payment', params: { doctor: 'code', elderId } });
+      return;
+    }
     if (!email.trim() && !phone.trim()) {
       setError('Enter an email or phone number.');
       return;

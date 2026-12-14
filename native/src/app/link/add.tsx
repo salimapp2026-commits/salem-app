@@ -6,12 +6,12 @@
 // button (WhatsApp etc.). Single use, 15 minutes; the screen waits for it to be used.
 // Doctors can't add anyone (L1). Below the frame's parts the same code shows as a Salem QR
 // (camera scanning approved 2026-12-11), for /link/scan on the other phone.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import QRCode from 'react-native-qrcode-svg';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@/navigation/router';
+import { useLocalSearchParams, useRouter } from '@/navigation/router';
 import { CodeBlocks, HelpTip, LinkShell, T, WhiteButton, linkStyles } from '@/components/linkParts';
 import { supabase } from '@/lib/supabase';
 import { addChoices, type JoinsAs, pairQr, remaining, shareText } from '@/lib/linkCode';
@@ -25,6 +25,7 @@ type Made = { code: string; expires_at: string; invite_id: string; joins_as: Joi
 export default function AddFamilyMember() {
   const router = useRouter();
   const qc = useQueryClient();
+  const params = useLocalSearchParams<{ doctor?: string; elderId?: string }>();
   const bucket = useAuthStore((s) => bucketForRole(s.role)) ?? 'family';
   const lang = getLocale() === 'ar' ? 'ar' : 'en';
 
@@ -65,13 +66,27 @@ export default function AddFamilyMember() {
     mutationFn: async (role: JoinsAs): Promise<Made> => {
       const { data, error } = await supabase.rpc('create_link_code', {
         p_role: role,
-        p_elder_id: role === 'parent' || bucket === 'elder' ? null : forElder ?? null,
+        p_elder_id: role === 'parent' || bucket === 'elder' ? null : params.elderId ?? forElder ?? null,
       });
       if (error) throw error;
       return (Array.isArray(data) ? data[0] : data) as Made;
     },
   });
   const made = make.data;
+
+  // A doctor joins only after the subscription (Adam, 14 Dec 2026): choosing "A doctor" opens
+  // the payment page, which comes back here with ?doctor=1 to make the code.
+  const paid = params.doctor === '1';
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (!paid || !ready || askedRef.current || !choices.includes('doctor')) return;
+    askedRef.current = true;
+    if (params.elderId) setElderId(params.elderId);
+    make.mutate('doctor');
+  }, [paid, ready, choices, make, params.elderId]);
+  const choose = (c: JoinsAs) => (c === 'doctor'
+    ? router.push({ pathname: '/payment', params: { doctor: 'code', ...(forElder ? { elderId: forElder } : {}) } })
+    : make.mutate(c));
 
   // The countdown, and waiting for the code to be used.
   const [now, setNow] = useState(Date.now());
@@ -117,7 +132,7 @@ export default function AddFamilyMember() {
         ) : null}
         <View style={styles.choices}>
           {ready ? choices.map((c) => (
-            <Pressable key={c} onPress={() => make.mutate(c)} disabled={make.isPending} accessibilityRole="button"
+            <Pressable key={c} onPress={() => choose(c)} disabled={make.isPending} accessibilityRole="button"
               style={({ pressed }) => [styles.choice, (pressed || make.isPending) && { opacity: 0.85 }]}>
               <Text style={styles.choiceTitle}>{t(`link.role.${c}`)}</Text>
               <Text style={styles.choiceSub}>{t(`link.role.${c}Sub`)}</Text>

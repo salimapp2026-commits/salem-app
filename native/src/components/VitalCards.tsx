@@ -35,7 +35,10 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
   // until the first layout); a hidden pressure card leaves the others that wide.
   const { width } = useWindowDimensions();
   const [rowW, setRowW] = useState<number | null>(null);
-  const w = Math.max(100, ((rowW ?? Math.min(width, 480)) - 2 * side - 24) / 3);
+  // A tablet's row is wide enough for the cards there are to fill it.
+  const row = rowW ?? Math.min(width, 480);
+  const n = row > 500 ? 2 + (s?.pressure ? 1 : 0) + (s?.skinTemp ? 1 : 0) : 3;
+  const w = Math.max(100, Math.floor((row - 2 * side - 12 * (n - 1)) / n * 10) / 10);
   return (
     <View style={[styles.row, { paddingStart: side, paddingEnd: side }]} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
       <StatCard w={w} label={t('eh.hr')} icon={<HeartPulseIcon />} onPress={onHeartRate}>

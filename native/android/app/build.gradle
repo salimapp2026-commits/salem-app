@@ -84,7 +84,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // One APK for the whole beta (founder, 2026-10-30). Raise versionCode for
         // any emergency APK so it installs over this one.
-        versionCode 29
+        versionCode 30
         versionName "0.9.20-beta"
         // Emulator test builds may write sample readings into Health Connect; the family APK
         // may not (the placeholders become INTERNET, already declared).

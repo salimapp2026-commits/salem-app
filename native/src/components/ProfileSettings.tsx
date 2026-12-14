@@ -28,7 +28,7 @@ import { syncState, useBandStatus } from '@/lib/band';
 import { useBand } from '@/lib/bandBle';
 import { confirm } from '@/lib/confirm';
 import { formatClock, getLocale, t, tf } from '@/lib/i18n';
-import { SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
+import { SHOW_OWN_BAND, SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
 import { elderIdsIManage } from '@/lib/medicines';
 import { pushPermission, requestPushPermission } from '@/lib/oneSignal';
 import { prettyPhone } from '@/lib/phone';
@@ -201,7 +201,7 @@ export function ProfileSettings({ role }: { role: Role }) {
           <MoreRow icon="settings" title={t('common.settings')} to="/settings" />
         </WhiteCard> : null}
 
-        {role !== 'doctor' ? (
+        {SHOW_OWN_BAND && role !== 'doctor' ? (
           <View style={styles.shop}>
             <View style={styles.shopRow}>
               <View style={styles.shopIcon}><BandIcon size={48} width={1} /></View>

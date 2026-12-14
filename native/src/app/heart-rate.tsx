@@ -121,20 +121,22 @@ export function TrendsScreen({ metric }: { metric: 'heart_rate' | 'steps' }) {
     ? new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : shortDate(ms));
 
+  // The frame's 330 on a phone; on a wider screen the line fills the card.
+  const [plotW, setPlotW] = useState(PLOT_W);
   // The line, scaled into the 330 × 160 plot between the bottom and top lines; it breaks
   // where readings are missing (a gap), so no line is drawn through time with no data.
   const polys = useMemo(() => {
     if (s.points.length < 2 || s.from == null || s.to == null) return [] as string[];
     const span = Math.max(1, s.to - s.from);
     const h = Math.max(1, s.top - s.bottom);
-    const xy = (p: { t: number; v: number }) => `${(((p.t - s.from!) / span) * (PLOT_W - 4) + 2).toFixed(1)},${(PLOT_H - ((p.v - s.bottom) / h) * PLOT_H).toFixed(1)}`;
+    const xy = (p: { t: number; v: number }) => `${(((p.t - s.from!) / span) * (plotW - 4) + 2).toFixed(1)},${(PLOT_H - ((p.v - s.bottom) / h) * PLOT_H).toFixed(1)}`;
     const out: string[][] = [[]];
     s.points.forEach((p, i) => {
       if (i > 0 && p.t - s.points[i - 1].t > (st?.pointGapMs ?? GAP_MS[range])) out.push([]);
       out[out.length - 1].push(xy(p));
     });
     return out.filter((seg) => seg.length > 1).map((seg) => seg.join(' '));
-  }, [s, st, range]);
+  }, [s, st, range, plotW]);
 
   const [sharing, setSharing] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
@@ -206,14 +208,14 @@ export function TrendsScreen({ metric }: { metric: 'heart_rate' | 'steps' }) {
             )}
             {deviceLine ? <Text style={styles.small}>{deviceLine}</Text> : null}
           </View>
-          <View style={styles.trend}>
+          <View style={styles.trend} onLayout={(e) => setPlotW(Math.max(PLOT_W, e.nativeEvent.layout.width))}>
             <View style={styles.chartTop}>
               {steps ? null : <Text style={styles.axis}>{s.top} bpm</Text>}
               <View style={styles.badge}><Text style={styles.badgeText}>{t(s.last?.source === 'band' ? 'hr.bandReadings' : 'hr.readings')}</Text></View>
             </View>
-            <Svg width={PLOT_W} height={PLOT_H} style={styles.plot} accessibilityLabel={t(steps ? 'at.chartLabel' : 'hr.chartLabel')}>
+            <Svg width={plotW} height={PLOT_H} style={styles.plot} accessibilityLabel={t(steps ? 'at.chartLabel' : 'hr.chartLabel')}>
               {[0.2, 0.45, 0.7].map((y) => (
-                <Line key={y} x1={0} x2={PLOT_W} y1={PLOT_H * y} y2={PLOT_H * y} stroke="#e8eaf6" strokeWidth={1} />
+                <Line key={y} x1={0} x2={plotW} y1={PLOT_H * y} y2={PLOT_H * y} stroke="#e8eaf6" strokeWidth={1} />
               ))}
               {polys.map((pts, i) => <Polyline key={i} points={pts} fill="none" stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
             </Svg>
@@ -288,14 +290,14 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 24 },
   sos: { position: 'absolute', right: 29, top: 13, zIndex: 1 },
   title: { marginLeft: 19, marginTop: 44, fontFamily: fontFor(700), fontSize: 35, lineHeight: 46, color: colors.textInverse },
-  ranges: { flexDirection: 'row', gap: 8, marginLeft: 15, marginTop: 14, width: 347, maxWidth: '92%' },
+  ranges: { flexDirection: 'row', gap: 8, marginLeft: 15, marginRight: 31, marginTop: 14 },
   range: { flex: 1, minHeight: 60, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   rangeOn: { backgroundColor: NAVY },
   rangeText: { fontFamily: fontFor(600), fontSize: 17, lineHeight: 27, color: NAVY },
   rangeTextOn: { color: colors.textInverse },
   pressed: { opacity: 0.85 },
   main: {
-    marginLeft: 15, marginTop: 33, width: 353, maxWidth: '94%', backgroundColor: colors.surface, borderRadius: 16,
+    marginLeft: 15, marginRight: 25, marginTop: 33, backgroundColor: colors.surface, borderRadius: 16,
     paddingHorizontal: 20, paddingVertical: 10, gap: 12, alignItems: 'center',
   },
   badge: { backgroundColor: '#f5f7ff', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
@@ -318,7 +320,7 @@ const styles = StyleSheet.create({
   plot: { alignSelf: 'center' },
   ticks: { flexDirection: 'row', justifyContent: 'space-between' },
   period: { alignSelf: 'stretch', fontFamily: fontFor(400), fontSize: 12, lineHeight: 20, color: SLATE },
-  content: { marginTop: 33, marginLeft: 16, width: 352, maxWidth: '92%', gap: 18 },
+  content: { marginTop: 33, marginLeft: 16, marginRight: 25, gap: 18 },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1, minWidth: 0 },
   info: { backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 12 },

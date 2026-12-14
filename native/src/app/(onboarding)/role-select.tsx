@@ -174,16 +174,16 @@ const styles = StyleSheet.create({
   // The safe area gives the first 47; everything below is placed to the frame.
   scroll: { paddingBottom: space.xl },
   back: { position: 'absolute', left: 16, top: 4, padding: space.s, zIndex: 1 },
-  wordmark: { width: 229, height: 83, marginTop: 34, marginLeft: 81 },
+  wordmark: { width: 229, height: 83, marginTop: 34, alignSelf: 'center', marginRight: 2 },
   tagline: {
     width: 280, alignSelf: 'center', marginTop: -5,
     fontFamily: fontFor(500), fontSize: 16, lineHeight: 19, color: colors.onPrimaryMuted, textAlign: 'center',
   },
   sectionLabel: {
-    marginTop: 44, marginLeft: 27, width: 359,
+    marginTop: 44, marginLeft: 27, marginRight: 7,
     fontFamily: fontFor(600), fontSize: 15, lineHeight: 18, color: colors.onPrimaryMuted, textAlign: 'center',
   },
-  list: { marginTop: 44, marginLeft: 16, width: 359, gap: 20 },
+  list: { marginTop: 44, marginLeft: 16, marginRight: 18, gap: 20 },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 16,
     backgroundColor: colors.surface, borderRadius: 8, padding: 24,
@@ -197,10 +197,10 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: fontFor(700), fontSize: 18, lineHeight: 22 },
   cardDesc: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 16, color: '#666666' },
   question: {
-    marginTop: 16, width: 382, alignSelf: 'flex-end', marginRight: 30,
+    marginTop: 16, marginLeft: -19, marginRight: 30,
     fontFamily: fontFor(700), fontSize: 20, lineHeight: 33, color: colors.textInverse, textAlign: 'right',
   },
-  langRow: { flexDirection: 'row', gap: 12, marginTop: 16, marginLeft: 17, width: 358 },
+  langRow: { flexDirection: 'row', gap: 12, marginTop: 16, marginLeft: 17, marginRight: 18 },
   lang: {
     flex: 1, minHeight: 52, borderRadius: 16, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center',

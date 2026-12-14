@@ -15,7 +15,7 @@ import { BellIcon } from '@/components/icons';
 import { RoleTabBar } from '@/components/dashboard';
 import { SosButton } from '@/components/SosButton';
 import { type DirectoryDoctor, directoryMissing, loadFavorites, type Pill, pickDoctors, saveFavorites } from '@/lib/doctorDirectory';
-import { t } from '@/lib/i18n';
+import { t, tf } from '@/lib/i18n';
 import { openConversationWith } from '@/lib/messages';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from '@/navigation/router';
@@ -57,6 +57,19 @@ export default function DoctorDirectory() {
   });
   const favSet = useMemo(() => new Set(favorites), [favorites]);
   const shown = pickDoctors(list.data ?? [], pill, favSet);
+  // Only the elder and the primary caretaker add members (create_link_code, step32d).
+  const me = useAuthStore((s) => s.user?.id);
+  const primary = useQuery({
+    queryKey: ['is_primary_caretaker', me],
+    enabled: !!me && role !== 'elder' && role !== 'doctor',
+    queryFn: async () => {
+      const { data, error } = await supabase.from('care_circle_members').select('id')
+        .eq('user_id', me!).eq('status', 'active').eq('member_role', 'primary_caretaker').eq('can_manage_circle', true);
+      if (error) throw error;
+      return (data ?? []).length > 0;
+    },
+  });
+  const canAdd = role === 'elder' || primary.data === true;
   const missing = list.isError && directoryMissing(list.error as { code?: string });
 
   // A doctor in the circle: the usual 1:1 conversation (same as Care Circle's "Message Dr.").
@@ -129,6 +142,7 @@ export default function DoctorDirectory() {
               <Text style={styles.name} numberOfLines={2}>{d.name?.trim() || t('co.doctor')}</Text>
               {d.specialty ? <Text style={styles.meta}>{d.specialty}</Text> : null}
               {d.clinic_address ? <Text style={styles.meta} numberOfLines={2}>{d.clinic_address}</Text> : null}
+              {d.price_egp ? <Text style={styles.price}>{tf('dd.perMonth', { n: d.price_egp })}</Text> : null}
             </View>
             {favSet.has(d.id) ? <Feather name="heart" size={16} color="#ef4444" style={styles.favMark} /> : null}
           </Pressable>
@@ -146,7 +160,9 @@ export default function DoctorDirectory() {
               <View style={styles.cardText}>
                 <Text style={styles.name}>{open.name?.trim() || t('co.doctor')}</Text>
                 {open.specialty ? <Text style={styles.meta}>{open.specialty}</Text> : null}
+                {open.qualifications ? <Text style={styles.meta}>{open.qualifications}</Text> : null}
                 {open.clinic_address ? <Text style={styles.meta}>{open.clinic_address}</Text> : null}
+                {open.price_egp ? <Text style={styles.price}>{tf('dd.perMonth', { n: open.price_egp })}</Text> : null}
               </View>
             </View>
             {open.in_my_circle ? <Text style={styles.inCircle}>{t('dd.inCircle')}</Text> : null}
@@ -162,11 +178,15 @@ export default function DoctorDirectory() {
             </Pressable>
             {role !== 'doctor' && !open.in_my_circle ? (
               <>
-                <Pressable onPress={() => { setOpen(null); router.push('/link/add'); }} style={[styles.btn, styles.btnNavy]} accessibilityRole="button">
-                  <Feather name="user-plus" size={20} color="#ffffff" />
-                  <Text style={[styles.btnText, { color: '#ffffff' }]}>{t('dd.invite')}</Text>
-                </Pressable>
-                <Text style={styles.note}>{t('dd.inviteNote')}</Text>
+                {/* Every doctor joins through a subscription (Adam, 14 Dec 2026): the payment page first. */}
+                {open.price_egp && canAdd ? (
+                  <Pressable onPress={() => { const d = open; setOpen(null); router.push({ pathname: '/payment', params: { doctor: d.id, name: d.name?.trim() || t('co.doctor'), price: String(d.price_egp) } }); }}
+                    style={[styles.btn, styles.btnNavy]} accessibilityRole="button">
+                    <Feather name="user-plus" size={20} color="#ffffff" />
+                    <Text style={[styles.btnText, { color: '#ffffff' }]}>{t('dd.subscribe')}</Text>
+                  </Pressable>
+                ) : null}
+                <Text style={styles.note}>{t(!open.price_egp ? 'dd.noPrice' : canAdd ? 'dd.subscribeNote' : 'dd.onlyPrimary')}</Text>
               </>
             ) : null}
             <Pressable onPress={() => setOpen(null)} style={styles.closeBtn} accessibilityRole="button">
@@ -188,7 +208,7 @@ const styles = StyleSheet.create({
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 14, marginEnd: 14 },
   bell: { padding: 2 },
   // Search #f5f5f5 r8 pl12 pr16 gap12 w364 at (17, 86); 36 high here (frame 29) for typing.
-  search: { marginStart: 17, width: 364, minHeight: 36, borderRadius: 8, backgroundColor: '#f5f5f5', flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 16 },
+  search: { marginStart: 17, marginEnd: 12, minHeight: 36, borderRadius: 8, backgroundColor: '#f5f5f5', flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 16 },
   searchInput: { flex: 1, fontFamily: fontFor(400), fontSize: 16, color: '#151934', paddingVertical: 4, textAlign: 'left' },
   // Pills gap8 at (42, 122): 1 px #e6e6e6, r6, px10 py5, icon 18 + 14/500 white.
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginStart: 42, marginTop: 0 },
@@ -197,10 +217,11 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 22, color: '#ffffff' },
   // Cards r8 w326 h206 at x36, 20 apart, first at y161.
   list: { paddingTop: 5, paddingBottom: 24, gap: 20 },
-  card: { marginStart: 36, width: 326, minHeight: 206, borderRadius: 8, flexDirection: 'row', alignItems: 'center', paddingStart: 17, paddingEnd: 12, gap: 12 },
+  card: { marginStart: 36, marginEnd: 31, minHeight: 206, borderRadius: 8, flexDirection: 'row', alignItems: 'center', paddingStart: 17, paddingEnd: 12, gap: 12 },
   tile: { width: 104, height: 97, borderRadius: 28, backgroundColor: '#3a9aff', alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: 4 },
   name: { fontFamily: fontFor(700), fontSize: 18, color: '#261cc1', textAlign: 'left' },
+  price: { fontFamily: fontFor(700), fontSize: 14, color: '#151934', textAlign: 'left' },
   meta: { fontFamily: fontFor(400), fontSize: 13, color: '#666666', textAlign: 'left' },
   favMark: { position: 'absolute', top: 12, end: 12 },
   empty: { marginTop: 40, marginHorizontal: 32, fontFamily: fontFor(500), fontSize: 16, lineHeight: 24, color: '#ffffff', textAlign: 'center' },

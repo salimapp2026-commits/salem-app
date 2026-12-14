@@ -16,6 +16,7 @@ import { ContrastIcon, SpeechBarsIcon } from '@/components/icons';
 import { BigButton, DetailRow } from '@/components/profileParts';
 import { Toggle } from '@/components/Toggle';
 import { A11Y_DEFAULTS, TEXT_SIZES, type A11yPrefs, type VoiceSpeed } from '@/lib/a11yPrefs';
+import { SHOW_VOICE_SPEED } from '@/lib/hiddenUi';
 import { getLocale, t, tf } from '@/lib/i18n';
 import { speak, speechAvailable, stopSpeaking } from '@/lib/speech';
 import { useSelfProfile } from '@/lib/useSelfProfile';
@@ -118,7 +119,7 @@ export default function AccessibilityScreen() {
             right={<Toggle label={t('la.labels')} value={reader} onChange={openReaderSettings} />} />
         </View>
 
-        <View style={styles.card}>
+        {SHOW_VOICE_SPEED ? <View style={styles.card}>
           <Text style={styles.h20}>{t('la.voiceSpeed')}</Text>
           <View style={styles.speeds}>
             {(['slow', 'normal', 'fast'] as VoiceSpeed[]).map((v) => {
@@ -132,7 +133,7 @@ export default function AccessibilityScreen() {
             })}
           </View>
           <BigButton label={t('la.sample')} onPress={() => void sample()} disabled={!speechAvailable} icon={<Feather name="play" size={24} color={colors.navyInk} />} />
-        </View>
+        </View> : null}
 
         <View style={styles.wide}><BigButton kind="navy" label={t('la.save')} onPress={() => void save()} disabled={busy} /></View>
         <View style={styles.wide}><BigButton kind="white" label={t('la.restore')} onPress={restore} disabled={busy} /></View>

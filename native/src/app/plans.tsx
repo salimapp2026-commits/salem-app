@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000000', shadowOpacity: 0.03, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  wordmark: { position: 'absolute', left: 90, top: 0, width: 229, height: 83 },
+  wordmark: { position: 'absolute', left: '50%', marginLeft: -106.5, top: 0, width: 229, height: 83 },
 
   scroll: { paddingBottom: 24 },
 
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
 
   // Card white r24 p24 gap24 w354 at x19, 16 under the toggle; 1 px #e2e8f0.
   card: {
-    marginTop: 16, alignSelf: 'center', width: 354, backgroundColor: '#ffffff', borderRadius: 24, padding: 24, paddingBottom: 14,
+    marginTop: 16, marginHorizontal: 19.5, backgroundColor: '#ffffff', borderRadius: 24, padding: 24, paddingBottom: 14,
     borderWidth: 1, borderColor: '#e2e8f0',
   },
   planName: { fontFamily: fontFor(700), fontSize: 14, color: '#5f5af6', textTransform: 'uppercase' },

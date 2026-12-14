@@ -27,6 +27,7 @@ import { useCircleCorners, useElderStats, useTodayDoses } from '@/lib/elderHomeD
 import { useElderLocation } from '@/lib/locationPrompt';
 import { useBand } from '@/lib/bandBle';
 import { useAuthStore } from '@/stores/authStore';
+import { SHOW_CALL_BUTTONS } from '@/lib/hiddenUi';
 import { formatClock, t, tf } from '@/lib/i18n';
 import {
   type BandBadge, type Dose, type ElderStats, type Member, dialable, elderDoses, initials, withLiveHeartRate, withLiveSkin,
@@ -257,13 +258,13 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
           doctor={doctor}
         />
 
-        {caregiverPhone ? (
+        {SHOW_CALL_BUTTONS && caregiverPhone ? (
           <Pressable onPress={() => call(caregiverPhone)} style={({ pressed }) => [styles.callBtn, styles.callWhite, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.callText}>{t('eh.callCaregiver')}</Text>
             <PhoneIcon />
           </Pressable>
         ) : null}
-        {doctorPhone ? (
+        {SHOW_CALL_BUTTONS && doctorPhone ? (
           <Pressable onPress={() => call(doctorPhone)} style={({ pressed }) => [styles.callBtn, styles.callLavender, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.callText}>{t('eh.callDoctor')}</Text>
             <PhoneIcon />
@@ -305,7 +306,7 @@ function DoseRow({ dose, busy, onTook }: { dose: Dose; busy: boolean; onTook: ()
  *  elder's Care Circle tab (187:780), which gives its own width and navy lines. */
 export function CareCircle({ band, caregiver, doctor, width: fixedW, lineColor }: { band: BandBadge; caregiver: Member | null; doctor: Member | null; width?: number; lineColor?: string }) {
   const { width } = useWindowDimensions();
-  const cardW = fixedW ?? Math.min(width - 41, 420);
+  const cardW = fixedW ?? width - 41;
   const dx = (cardW - 352) / 2;   // the design's coordinates are for a 352-wide card
   return (
     <View style={[styles.circleCard, { width: cardW }]}>

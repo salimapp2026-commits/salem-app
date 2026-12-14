@@ -134,7 +134,7 @@ export default function BandScreen() {
               {s?.battery_pct != null ? <Text style={styles.successSub}>{tf('yb.battery', { n: s.battery_pct })}</Text> : null}
             </View>
             <Text style={[styles.section, { marginTop: 32 }]}>{t('yb.permissions')}</Text>
-            <View style={[styles.permCard, { marginLeft: 10 }]}>{[permRow.bluetooth, permRow.location, permRow.notifications]}</View>
+            <View style={styles.permCard}>{[permRow.bluetooth, permRow.location, permRow.notifications]}</View>
           </>
         ) : known ? (
           <>
@@ -164,7 +164,7 @@ export default function BandScreen() {
             </View>
 
             <Text style={[styles.section, { marginTop: 23, marginLeft: 29 }]}>{t('yb.permissions')}</Text>
-            <View style={[styles.permCard, { alignSelf: 'center', marginLeft: 1, marginTop: 0 }]}>{[permRow.bluetooth, permRow.notifications, permRow.location]}</View>
+            <View style={[styles.permCard, { marginLeft: 15, marginRight: 13, marginTop: 0 }]}>{[permRow.bluetooth, permRow.notifications, permRow.location]}</View>
           </>
         ) : (
           <View style={styles.setup}>{Platform.OS === 'android' ? <BleBandSection /> : <Text style={styles.permLabel}>{t('band.pairOnPhone')}</Text>}</View>
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   // "Your Band": Noto Sans Arabic Black 32/1.65, centred, middle at y 155.5.
   title: { marginTop: 4, fontFamily: fontFor(900), fontSize: 32, lineHeight: 53, color: colors.textInverse, textAlign: 'center' },
   // Pairing success #eaf4ff r28 p28 gap16 at (19, 191) w354 h301.
-  success: { marginTop: 1, marginLeft: 19, width: 354, minHeight: 301, overflow: 'hidden', backgroundColor: '#eaf4ff', borderRadius: 28, padding: 28, gap: 16, alignItems: 'center' },
+  success: { marginTop: 1, marginLeft: 19, marginRight: 20, minHeight: 301, overflow: 'hidden', backgroundColor: '#eaf4ff', borderRadius: 28, padding: 28, gap: 16, alignItems: 'center' },
   orbit: { width: 136, height: 136, borderRadius: 68, borderWidth: 2, borderColor: '#4c8dff', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   okBadge: { backgroundColor: '#eaf5f0', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
   okBadgeText: { fontFamily: fontFor(600), fontSize: 12, lineHeight: 19, color: '#176b56' },
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   // "permissions" Black 24/1.65 white.
   section: { marginLeft: 37, fontFamily: fontFor(900), fontSize: 24, lineHeight: 40, color: colors.textInverse, textAlign: 'left' },
   // Information card white r24 p20 gap12 w365.
-  permCard: { marginTop: 9, width: 365, backgroundColor: colors.surface, borderRadius: 24, padding: 20, gap: 12 },
+  permCard: { marginTop: 9, marginLeft: 10, marginRight: 18, backgroundColor: colors.surface, borderRadius: 24, padding: 20, gap: 12 },
   permRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 },
   permIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#eef0fb', alignItems: 'center', justifyContent: 'center' },
   permLabel: { flex: 1, fontFamily: fontFor(600), fontSize: 17, lineHeight: 28, color: INK, textAlign: 'left' },
@@ -301,14 +301,14 @@ const styles = StyleSheet.create({
   thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface },
   allowed: { fontFamily: fontFor(400), fontSize: 13, color: BRAND },
   // Disconnected status #fff4df r28 p24 gap16 at (27, 188) w341.
-  offCard: { marginTop: -2, marginLeft: 27, width: 341, backgroundColor: '#fff4df', borderRadius: 28, padding: 24, gap: 16, alignItems: 'center' },
+  offCard: { marginTop: -2, marginLeft: 27, marginRight: 25, backgroundColor: '#fff4df', borderRadius: 28, padding: 24, gap: 16, alignItems: 'center' },
   offIcon: { marginVertical: 8 },
   offBadge: { borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
   offBadgeText: { fontFamily: fontFor(600), fontSize: 12, lineHeight: 19, color: AMBER },
   offTitle: { fontFamily: fontFor(700), fontSize: 21, lineHeight: 35, color: '#151934', textAlign: 'center' },
   offBody: { fontFamily: fontFor(400), fontSize: 16, lineHeight: 26, color: '#4c5671', textAlign: 'center' },
   // Last saved readings: white r16 p20 gap12 at (27, 503) w345.
-  saved: { marginTop: 23, marginLeft: 27, width: 345, minHeight: 218, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
+  saved: { marginTop: 23, marginLeft: 27, marginRight: 21, minHeight: 218, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
   savedTitle: { fontFamily: fontFor(700), fontSize: 19, lineHeight: 31, color: '#151934', textAlign: 'left' },
   savedRow: { flexDirection: 'row', gap: 14 },
   savedCol: { flex: 1 },
@@ -317,10 +317,10 @@ const styles = StyleSheet.create({
   savedBattery: { fontFamily: fontFor(400), fontSize: 12, lineHeight: 20, color: AMBER, textAlign: 'left' },
   setup: { marginTop: 16, marginHorizontal: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 20 },
   // Reconnect heading at (-2, 107) w377 px24 pt18 pb20 gap12; content at (-7, 213) w406 px24 gap18.
-  rcHead: { marginTop: -8, marginLeft: -2, width: 377, paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
+  rcHead: { marginTop: -8, marginLeft: -2, marginRight: 18, paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
   rcTitle: { fontFamily: fontFor(700), fontSize: 28, lineHeight: 45, color: colors.textInverse, textAlign: 'left' },
   rcSub: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 23, color: colors.textInverse, textAlign: 'left' },
-  rcBody: { marginLeft: -7, width: 406, paddingHorizontal: 24, gap: 18 },
+  rcBody: { marginLeft: -7, marginRight: -6, paddingHorizontal: 24, gap: 18 },
   rcBt: { minHeight: 60, borderRadius: 16, backgroundColor: '#e8eaf6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 10 },
   rcBtText: { fontFamily: fontFor(600), fontSize: 17, lineHeight: 27, color: NAVY },
   rcFour: { fontFamily: fontFor(700), fontSize: 22, lineHeight: 36, color: colors.textInverse, textAlign: 'left' },

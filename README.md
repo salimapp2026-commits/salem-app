@@ -59,16 +59,18 @@ the database with row-level security, not only in the app.
   require the two versions to give exactly the same results.
 - **Health history**: conditions, allergies, weight and height, filled in by the elder
   or the main caregiver.
-- **Doctor directory**: doctors who choose to be listed, with their specialty and
-  clinic address.
+- **Doctor directory**: doctors who choose to be listed, with their specialty, degree,
+  clinic address and monthly price. Each doctor sets their own price. The family
+  subscribes first, then the doctor joins the care circle.
 - **Salem Band over Bluetooth** (prototype): the app reads heart rate, steps, skin
   temperature and the band's SOS button.
 - **Plans**: Free, Family and Family Plus, shown in Egyptian pounds in Egypt and in US
-  dollars elsewhere. Payments are not connected yet, so nothing is charged.
+  dollars elsewhere. Payments (plans and doctors) are not connected yet, so nothing is
+  charged: the payment page says so and continues as a test.
 - **Health Connect**: reads heart rate, blood oxygen, steps and sleep from
   Android Health Connect.
-- **Accessibility**: text size from 100 % to 150 % and high contrast on every screen, and the
-  speed Rafiq reads aloud.
+- **Accessibility**: text size from 100 % to 150 % and high contrast on every screen.
+- **Phones and tablets**: the screens fill a tablet as well as a phone.
 - **Arabic and right-to-left**: Arabic text and right-to-left layout are built.
   This beta runs in English while the Arabic UI is finished.
 

@@ -27,6 +27,7 @@ import { useSelfProfile } from '@/lib/useSelfProfile';
 import { useAuthStore } from '@/stores/authStore';
 import { type Member, dialable } from '@/lib/elderHome';
 import { FAMILY_ROLES, type CircleMember, type Sharing, sharing } from '@/lib/elderCircle';
+import { SHOW_CALL_BUTTONS } from '@/lib/hiddenUi';
 import { formatClock, t, tf } from '@/lib/i18n';
 import { colors, fontFor, radius } from '@/theme/tokens';
 
@@ -155,14 +156,14 @@ export function ElderCircleView({ name, members, caregiver, doctor, share, updat
           <MembersCard elderIsMe elderName={name?.trim() || t('co.owner')} members={members} myId={undefined} style={styles.members} />
         ) : <View style={styles.membersSpace} />}
 
-        <View style={styles.calls}>
+        {SHOW_CALL_BUTTONS ? <View style={styles.calls}>
           <Pressable disabled={!caregiverPhone} onPress={() => call(caregiverPhone)} style={({ pressed }) => [styles.callBtn, !caregiverPhone && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !caregiverPhone }}>
             <Text style={styles.callText}>{t('ec.callCaregiver')}</Text>
           </Pressable>
           <Pressable disabled={!doctorPhone} onPress={() => call(doctorPhone)} style={({ pressed }) => [styles.callBtn, !doctorPhone && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !doctorPhone }}>
             <Text style={styles.callText}>{t('ec.callDoctor')}</Text>
           </Pressable>
-        </View>
+        </View> : null}
 
         <View style={styles.summary}>
           <Text style={styles.summaryTitle}>{t('ec.controlTitle')}</Text>
@@ -220,23 +221,23 @@ const styles = StyleSheet.create({
 
   // Frame 187:780: title Inter 700 36/1.6 at (23, 189); badges row at (18, 247).
   title: { marginLeft: 23, marginTop: 56, fontFamily: fontFor(700), fontSize: 36, lineHeight: 58, color: colors.textInverse, textAlign: 'left' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 18, width: 360 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 18, marginRight: 15 },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: colors.surface },
   badgeLight: { backgroundColor: '#f5f7ff' },
   badgeLav: { backgroundColor: '#e8eaf6' },
   badgeText: { fontFamily: fontFor(600), fontSize: 11, lineHeight: 18 },
 
   // Members card (196:114) at (24, 326) w343, p20, gap 12.
-  members: { marginTop: 53, marginLeft: 24 },
+  members: { marginTop: 53, marginLeft: 24, marginRight: 26 },
   membersSpace: { height: 405 },
 
   // Calls at (19, 711) w351 gap 8, 33 under the card.
-  calls: { flexDirection: 'row', gap: 8, marginTop: 33, marginStart: 19, width: 351 },
+  calls: { flexDirection: 'row', gap: 8, marginTop: 33, marginStart: 19, marginEnd: 23 },
   callBtn: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
   callText: { fontFamily: fontFor(600), fontSize: 14, color: NAVY },
 
   // Permissions summary at (11, 792) w351.
-  summary: { marginTop: 33, marginStart: 11, width: 351, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 8 },
+  summary: { marginTop: 33, marginStart: 11, marginEnd: 31, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 8 },
   summaryTitle: { fontFamily: fontFor(700), fontSize: 18, lineHeight: 26, color: NAVY, textAlign: 'left' },
   summaryBody: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 22, color: INK, textAlign: 'left' },
   manage: { minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', alignItems: 'center', justifyContent: 'center' },

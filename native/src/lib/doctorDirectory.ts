@@ -8,7 +8,26 @@ export type DirectoryDoctor = {
   clinic_address: string | null;
   in_my_circle: boolean;
   messaged: boolean;
+  /** step38a: degree and experience, and what the family pays a month (the doctor's price + 15 %).
+   *  Missing until step38a is on the server; null when the doctor hasn't set a price. */
+  qualifications?: string | null;
+  price_egp?: number | null;
 };
+
+/** Salem's markup on the doctor's own price (BUSINESS_PLAN: 1,000 → 1,150). The server decides
+ *  the real figure (step38a); this only shows the doctor what families will see. */
+export const familyPrice = (doctorPrice: number): number => Math.round(doctorPrice * 1.15);
+export const PRICE_MIN = 50;
+export const PRICE_MAX = 20000;
+
+/** What a doctor typed as their monthly price: a whole number in range, null when empty. */
+export function parsePrice(text: string): number | null | 'bad' {
+  const s = text.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٬\s]/g, '');
+  if (!s) return null;
+  if (!/^\d+$/.test(s)) return 'bad';
+  const n = Number(s);
+  return n >= PRICE_MIN && n <= PRICE_MAX ? n : 'bad';
+}
 
 /** Favorites = hearted on this phone · History = you have talked · Following = in your care circle. */
 export type Pill = 'favorites' | 'history' | 'following';

@@ -132,11 +132,11 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   // Frame 187:1021: title Inter 700 32/1.6 at (20, 192); badges at (20, 260) w352 space-between.
   title: { marginLeft: 20, marginTop: 59, fontFamily: fontFor(700), fontSize: 32, lineHeight: 51, color: colors.textInverse, textAlign: 'left' },
-  badges: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 20, marginTop: 17, width: 352, flexWrap: 'wrap', rowGap: 8 },
+  badges: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 20, marginRight: 21, marginTop: 17, flexWrap: 'wrap', rowGap: 8 },
   badge: { borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
   badgeText: { fontFamily: fontFor(600), fontSize: 11, lineHeight: 18 },
   // Members card white r16 p20 gap12 at (23, 312) w343.
-  card: { marginTop: 26, marginLeft: 23, width: 343, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
+  card: { marginTop: 26, marginLeft: 23, marginRight: 27, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 },
   rowLabel: { fontFamily: fontFor(400), fontSize: 13, color: NAVY, minWidth: 40, textAlign: 'left' },
   rowText: { flex: 1, gap: 2 },
@@ -144,11 +144,11 @@ const styles = StyleSheet.create({
   rowSub: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 21, color: SLATE, textAlign: 'left' },
   rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: LAV, alignItems: 'center', justifyContent: 'center' },
   // Caption pill white r24 p8 w358 centred, 61 under the card.
-  caption: { marginTop: 41, alignSelf: 'center', width: 358, backgroundColor: colors.surface, borderRadius: 24, padding: 8 },
+  caption: { marginTop: 41, marginHorizontal: 17.5, backgroundColor: colors.surface, borderRadius: 24, padding: 8 },
   captionText: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 21, color: NAVY, textAlign: 'center' },
   // Actions r16 minh60 px18 py10 gap10, 600 17: Message Dr. (lavender, w340), Invite (navy, w336).
-  action: { alignSelf: 'center', minHeight: 60, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  actionLight: { marginTop: 49, width: 340, backgroundColor: LAV },
-  actionNavy: { marginTop: 20, width: 336, backgroundColor: NAVY },
+  action: { minHeight: 60, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  actionLight: { marginTop: 49, marginHorizontal: 26.5, backgroundColor: LAV },
+  actionNavy: { marginTop: 20, marginHorizontal: 28.5, backgroundColor: NAVY },
   actionText: { fontFamily: fontFor(600), fontSize: 17, lineHeight: 27 },
 });

@@ -49,7 +49,7 @@ import * as C from '@/lib/rafiqChat/consentCopy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardPad } from '@/lib/keyboardPad';
 import { useQueryClient } from '@tanstack/react-query';
-import { SHOW_RAFIQ_VOICE } from '@/lib/hiddenUi';
+import { SHOW_CALL_BUTTONS, SHOW_RAFIQ_VOICE } from '@/lib/hiddenUi';
 import { speak, speechAvailable, stopSpeaking, useSpeaking } from '@/lib/speech';
 import { useA11y } from '@/stores/a11yStore';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
@@ -241,7 +241,7 @@ export default function RafiqChatScreen() {
       elders={isElder ? [] : elders.map((e) => ({ id: e.elder_id, name: firstName(e.elder_name) }))}
       subject={subject}
       onPickElder={setPicked}
-      canCall={!!dialNumber}
+      canCall={!!dialNumber && (!isElder || SHOW_CALL_BUTTONS)}
       callLabel={isElder ? t('rc.callCaregiver') : tf('rc.callElder', { name: subjectName })}
       onCall={() => dial(dialNumber)}
       canCallFamily={!!caregiverPhone}
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
   bell: { padding: 8, borderRadius: 100, backgroundColor: '#3a9aff' },
   headerIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 
-  modes: { flexDirection: 'row', gap: 8, marginLeft: 10, width: 353, marginTop: 23 },
+  modes: { flexDirection: 'row', gap: 8, marginLeft: 10, marginRight: 30, marginTop: 23 },
   mode: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 10 },
   modeOn: { backgroundColor: '#261cc1' },
   modeLabel: { ...textStyle(T.mode) },
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
   detailsText: { ...textStyle(T.small), color: colors.textSecondary },
   consentErr: { ...textStyle(T.small), color: colors.alertCritical },
 
-  moodTop: { marginTop: 69, marginLeft: 19, width: 353, gap: 28 },
+  moodTop: { marginTop: 69, marginLeft: 19, marginRight: 21, gap: 28 },
   moodTopAlone: { marginTop: 23 },   // the Voice / Chat switch above it is hidden
   moodTitle: { ...textStyle({ size: 20, line: 26, weight: 700 }), color: '#1a237e', marginLeft: 1, textAlign: 'left' },
   moodBox: { gap: 8 },

@@ -9,7 +9,7 @@ vi.mock('../native/node_modules/@react-native-async-storage/async-storage', () =
   },
 }));
 
-import { directoryMissing, loadFavorites, parseFavorites, pickDoctors, saveFavorites } from '../native/src/lib/doctorDirectory';
+import { directoryMissing, familyPrice, loadFavorites, parseFavorites, parsePrice, pickDoctors, saveFavorites } from '../native/src/lib/doctorDirectory';
 
 const d = (id: string, in_my_circle = false, messaged = false) =>
   ({ id, name: id, specialty: null, clinic_address: null, in_my_circle, messaged });
@@ -43,4 +43,12 @@ describe('favourites', () => {
     await saveFavorites(['x', 'y']);
     expect(await loadFavorites()).toEqual(['x', 'y']);
   });
+});
+
+describe('the doctor’s own price (step38a)', () => {
+  it('reads what the doctor typed', () => {
+    expect(['', ' 1,000 ', '٣٠٠', '49', '20001', '300.5', '-5', 'abc', '50', '20000'].map(parsePrice))
+      .toEqual([null, 1000, 300, 'bad', 'bad', 'bad', 'bad', 'bad', 50, 20000]);
+  });
+  it('families see it + 15 %', () => expect([300, 400, 500, 1000].map(familyPrice)).toEqual([345, 460, 575, 1150]));
 });

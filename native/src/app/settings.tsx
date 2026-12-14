@@ -50,7 +50,8 @@ import {
   type DeletionRequest,
 } from '@/lib/account';
 import { bucketForRole, useAuthStore } from '@/stores/authStore';
-import { LOCALE_PINNED, formatDate, getLocale, setLocale, t, type Locale } from '@/lib/i18n';
+import { familyPrice, parsePrice, PRICE_MAX, PRICE_MIN } from '@/lib/doctorDirectory';
+import { LOCALE_PINNED, formatDate, getLocale, setLocale, t, tf, type Locale } from '@/lib/i18n';
 import { DetailRow } from '@/components/profileParts';
 import { SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
 import { elderIdsIManage } from '@/lib/medicines';
@@ -563,6 +564,7 @@ function Field(props: React.ComponentProps<typeof TextInput> & { label: string }
 // Doctor only (step36b): "List me in the Salem doctor directory" — off until the doctor turns
 // it on — plus the specialty and clinic address the directory shows. Until step36b is on the
 // server the section says so instead of failing.
+type DirectoryFields = { specialty: string | null; clinic_address: string | null; directory_listed: boolean; qualifications: string | null; subscription_price_egp: number | null };
 function DirectorySection() {
   const userId = useAuthStore((s) => s.user?.id);
   const qc = useQueryClient();
@@ -572,10 +574,9 @@ function DirectorySection() {
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase.from('profiles')
-        .select('specialty, clinic_address, directory_listed').eq('id', userId!).maybeSingle();
+        .select('specialty, clinic_address, directory_listed, qualifications, subscription_price_egp').eq('id', userId!).maybeSingle();
       if (error) throw error;
-      return (data ?? { specialty: null, clinic_address: null, directory_listed: false }) as
-        { specialty: string | null; clinic_address: string | null; directory_listed: boolean };
+      return (data ?? { specialty: null, clinic_address: null, directory_listed: false, qualifications: null, subscription_price_egp: null }) as DirectoryFields;
     },
   });
   const [listed, setListed] = useState<boolean | null>(null);
@@ -586,7 +587,14 @@ function DirectorySection() {
   const sp = specialty ?? row.data?.specialty ?? '';
   const cl = clinic ?? row.data?.clinic_address ?? '';
 
-  const save = async (patch: Partial<{ directory_listed: boolean; specialty: string | null; clinic_address: string | null }>) => {
+  // The doctor's own monthly price, by their degree and career; families see it + 15 %.
+  const [quals, setQuals] = useState<string | null>(null);
+  const [priceText, setPriceText] = useState<string | null>(null);
+  const qu = quals ?? row.data?.qualifications ?? '';
+  const pr = priceText ?? (row.data?.subscription_price_egp ? String(row.data.subscription_price_egp) : '');
+  const price = parsePrice(pr);
+
+  const save = async (patch: Partial<DirectoryFields>) => {
     if (!userId) return;
     setState('saving');
     const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
@@ -614,8 +622,11 @@ function DirectorySection() {
       <Text style={styles.body}>{t('dd.settings.listMeSub')}</Text>
       <Field label={t('dd.settings.specialty')} value={sp} onChangeText={(v) => { setSpecialty(v); setState('idle'); }} maxLength={80} />
       <Field label={t('dd.settings.clinic')} value={cl} onChangeText={(v) => { setClinic(v); setState('idle'); }} maxLength={200} multiline />
-      <Button label={state === 'saved' ? t('dd.settings.saved') : t('dd.settings.save')} variant="secondary" disabled={state === 'saving'}
-        onPress={() => void save({ specialty: sp.trim() || null, clinic_address: cl.trim() || null })} />
+      <Field label={t('dd.settings.qualifications')} value={qu} onChangeText={(v) => { setQuals(v); setState('idle'); }} maxLength={200} multiline />
+      <Field label={t('dd.settings.price')} value={pr} onChangeText={(v) => { setPriceText(v); setState('idle'); }} maxLength={7} keyboardType="number-pad" />
+      <Text style={styles.body}>{price === 'bad' ? tf('dd.settings.priceBad', { min: PRICE_MIN, max: PRICE_MAX }) : price ? tf('dd.settings.priceFamily', { n: familyPrice(price) }) : t('dd.settings.priceSub')}</Text>
+      <Button label={state === 'saved' ? t('dd.settings.saved') : t('dd.settings.save')} variant="secondary" disabled={state === 'saving' || price === 'bad'}
+        onPress={() => price !== 'bad' && void save({ specialty: sp.trim() || null, clinic_address: cl.trim() || null, qualifications: qu.trim() || null, subscription_price_egp: price })} />
       {state === 'error' ? <Text style={styles.body}>{t('dd.settings.notYet')}</Text> : null}
     </Card>
   );

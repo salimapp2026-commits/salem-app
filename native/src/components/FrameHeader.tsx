@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.back,
   },
   square: { borderRadius: 16 },
-  wordmark: { position: 'absolute', left: 154, top: 3, width: 238, height: 86 },
+  wordmark: { position: 'absolute', right: 1, top: 3, width: 238, height: 86 },
   title: { marginLeft: 22, fontFamily: fontFor(700), fontSize: 32, lineHeight: 51, color: colors.textInverse, textAlign: 'left' },
   subtitle: { marginLeft: 22, marginTop: -6, fontFamily: fontFor(400), fontSize: 14, lineHeight: 23, color: colors.textInverse, textAlign: 'left' },
 });
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
 const large = StyleSheet.create({
   top: { height: 86 },
   back: { left: 20, top: 27, width: 44, height: 44, borderRadius: 22 },
-  wordmark: { left: 196, top: 27, width: 201, height: 73 },
+  wordmark: { right: -4, top: 27, width: 201, height: 73 },
   title: { marginLeft: 19, fontSize: 36, lineHeight: 58 },
   subtitle: { marginLeft: 19, marginTop: 0 },
 });
@@ -60,5 +60,5 @@ const large = StyleSheet.create({
 const profile = StyleSheet.create({
   top: { height: 75 },
   back: { left: 21, top: 16 },
-  wordmark: { left: 197, top: 0 },
+  wordmark: { right: -5, top: 0 },
 });

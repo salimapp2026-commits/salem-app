@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AUTH_BG },
   flex: { flex: 1 },
   // Wordmark 229×83 near the top, content column 327 wide.
-  wordmark: { width: 229, height: 83, alignSelf: 'center', marginBottom: 40 },
+  wordmark: { width: 229, height: 83, alignSelf: 'center', left: 5, marginBottom: 40 },
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 24,

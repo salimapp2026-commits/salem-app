@@ -216,7 +216,7 @@ export function CaregiverHomeView(p: CaregiverHomeProps) {
             {p.checkIn ? <CheckInCard c={p.checkIn} name={name} /> : null}
 
             <View style={styles.metrics}>
-              <VitalCards stats={p.stats} side={24} onHeartRate={p.onHeartRate} onActivity={p.onActivity} stepGoal />
+              <VitalCards stats={p.stats} side={EDGE} onHeartRate={p.onHeartRate} onActivity={p.onActivity} stepGoal />
             </View>
 
             <View style={styles.adherence}>
@@ -435,6 +435,9 @@ const T = {
   foot: { size: 12, line: 16, weight: 400 },
 } satisfies Record<string, TextToken>;
 
+// Every block has the same space at its left and right (Adam, 14 Dec 2026).
+const EDGE = 16;
+
 const styles = StyleSheet.create({
   filesLink: { color: colors.primary, textDecorationLine: 'underline' },
   safe: { flex: 1, backgroundColor: colors.primary },
@@ -442,13 +445,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.92 },
 
-  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 9, paddingEnd: 24, paddingTop: 18 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 1, paddingEnd: EDGE, paddingTop: 18 },
   logo: { width: 162, height: 58 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 5 },
   bubble: { width: 35, height: 28, alignItems: 'center', justifyContent: 'center' },
   bell: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 24, marginTop: 7 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: EDGE, marginTop: 7 },
   profileText: { flex: 1, gap: 2 },
   profileName: { ...textStyle(T.name), color: colors.textInverse },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -456,7 +459,7 @@ const styles = StyleSheet.create({
   status: { ...textStyle(T.status), color: colors.success },
   statusNeutral: { color: colors.onPrimaryMuted },
 
-  cards: { marginStart: 27, marginEnd: 19, gap: 13, marginTop: 15 },
+  cards: { marginHorizontal: EDGE, gap: 13, marginTop: 15 },
   report: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.primary, padding: 18, gap: 12 },
   reportTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   urgent: { backgroundColor: colors.alertCritical, borderRadius: 12, padding: 12 },
@@ -469,7 +472,7 @@ const styles = StyleSheet.create({
   reportHint: { ...textStyle(T.caption), color: colors.textSecondary },
 
   block: { backgroundColor: colors.surface, borderRadius: 20, padding: 16 },
-  empty: { marginHorizontal: 20, marginTop: 24, gap: 16 },
+  empty: { marginHorizontal: EDGE, marginTop: 24, gap: 16 },
   emptyButton: { minHeight: 56, borderRadius: radius.button, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   emptyButtonText: { ...textStyle(T.blockTitle), color: colors.textInverse },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -477,14 +480,14 @@ const styles = StyleSheet.create({
   blockTitle: { ...textStyle(T.blockTitle), color: colors.textPrimary },
   blockSub: { ...textStyle(T.blockSub), color: colors.textSecondary },
 
-  adherence: { backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, gap: 12, marginStart: 18, marginEnd: 12, marginTop: 14 },
+  adherence: { backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, gap: 12, marginHorizontal: EDGE, marginTop: 14 },
   adherenceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pct: { ...textStyle(T.pct), color: colors.accent },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: colors.accent },
   caption: { ...textStyle(T.caption), color: colors.textSecondary },
 
-  checkIn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, marginStart: 17, marginEnd: 11, marginTop: 3 },
+  checkIn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, marginHorizontal: EDGE, marginTop: 3 },
   checkInText: { flex: 1, gap: 3 },
   checkInTitle: { ...textStyle(T.checkTitle), color: NAVY },
   checkInBody: { ...textStyle(T.checkBody), color: '#151934' },
@@ -493,8 +496,8 @@ const styles = StyleSheet.create({
   metrics: { marginTop: 16 },
   liveChip: { ...textStyle(T.live), color: colors.accent, backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
 
-  reportsTitle: { ...textStyle(T.reports), color: colors.textInverse, marginStart: 22, marginTop: 31 },
-  reports: { paddingStart: 25, paddingEnd: 17, paddingTop: 41, gap: 18 },
+  reportsTitle: { ...textStyle(T.reports), color: colors.textInverse, marginHorizontal: EDGE, marginTop: 31 },
+  reports: { paddingHorizontal: EDGE, paddingTop: 41, gap: 18 },
   rangeRow: { flexDirection: 'row', gap: 8 },
   rangeBtn: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10 },
   rangeOn: { backgroundColor: NAVY },

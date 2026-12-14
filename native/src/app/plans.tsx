@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000000', shadowOpacity: 0.03, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  wordmark: { position: 'absolute', left: '50%', marginLeft: -106.5, top: 0, width: 229, height: 83 },
+  wordmark: { position: 'absolute', left: '50%', marginLeft: -110, top: 0, width: 229, height: 83 },
 
   scroll: { paddingBottom: 24 },
 

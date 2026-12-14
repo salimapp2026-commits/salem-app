@@ -44,7 +44,7 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       <StatCard w={w} label={t('eh.hr')} icon={<HeartPulseIcon />} onPress={onHeartRate}>
         {s?.heartRate ? (
           <>
-            <Text maxScale={1} style={styles.value}>{s.heartRate.bpm} bpm</Text>
+            <Text maxScale={1} style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.heartRate.bpm} bpm</Text>
             <View style={styles.bars}>
               {barHeights(s.heartRate.bars).map((h, i) => <View key={i} style={[styles.bar, { height: h }]} />)}
             </View>
@@ -53,13 +53,13 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       </StatCard>
       {s?.pressure ? (
         <StatCard w={w} label={t('eh.bp')} icon={<ActivityIcon />}>
-          <Text maxScale={1} style={styles.value}>{s.pressure.systolic}/{s.pressure.diastolic}</Text>
+          <Text maxScale={1} style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.pressure.systolic}/{s.pressure.diastolic}</Text>
           <Text style={styles.hint} numberOfLines={1}>{tf('eh.measured', { time: shortWhen(s.pressure.at) })}</Text>
         </StatCard>
       ) : null}
       {s?.skinTemp ? (
         <StatCard w={w} label={t('eh.skin')} icon={<Feather name="thermometer" size={18} color={colors.accent} />}>
-          <Text maxScale={1} style={styles.value}>{formatNumber(s.skinTemp.celsius)} °C</Text>
+          <Text maxScale={1} style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{formatNumber(s.skinTemp.celsius)} °C</Text>
           {/* The frame's pill ("Normal" there): here it says the reading is a beta feature, never a verdict. */}
           <Text style={styles.pill} numberOfLines={1} accessibilityLabel={t('band.betaTag')}>{t('eh.beta')}</Text>
         </StatCard>
@@ -67,7 +67,7 @@ export function VitalCards({ stats: s, side, onHeartRate, onActivity, stepGoal =
       <StatCard w={w} label={t('eh.activity')} icon={<CircleXIcon />} onPress={onActivity}>
         {s?.steps !== null && s?.steps !== undefined ? (
           <>
-            <Text maxScale={1} style={styles.value}>{formatNumber(s.steps)}</Text>
+            <Text maxScale={1} style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{formatNumber(s.steps)}</Text>
             <Text style={styles.hint}>{t(stepGoal ? 'eh.goal' : 'eh.stepsToday')}</Text>
           </>
         ) : <Text style={styles.hint}>{t('eh.noReading')}</Text>}
@@ -94,8 +94,8 @@ function StatCard({ label, icon, w, children, onPress }: { label: string; icon: 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { minHeight: 97, backgroundColor: colors.surface, borderRadius: radius.stat, padding: 14, gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  card: { minHeight: 97, backgroundColor: colors.surface, borderRadius: radius.stat, paddingVertical: 14, paddingHorizontal: 12, gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { ...textStyle(statType.label), color: colors.textMuted, flexShrink: 1 },
   value: { ...textStyle(statType.value), color: colors.textPrimary },

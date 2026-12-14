@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   // Figma 187:1758 (393 wide): wordmark 229 × 83 at (75, 93); the 327-wide column
   // starts at y 235 (the frame centres it); 24 between groups; 40-high field and buttons.
   // AuthScreen already pads 24 at the sides and 44 at the top, under the 54 safe area.
-  wordmark: { width: 229, height: 83, marginLeft: 42, marginTop: 2 },
+  wordmark: { width: 229, height: 83, alignSelf: 'center', left: 5, marginTop: 2 },
   content: { width: 327, alignSelf: 'center', marginTop: 59, gap: 24 },
   copy: { alignItems: 'center', gap: 2 },
   copyTitle: { fontFamily: fontFor(600), fontSize: 16, lineHeight: 24, color: colors.textInverse, textAlign: 'center' },

@@ -149,9 +149,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   // Title Inter 700 36/58 at (20, 149), two lines.
   title: { marginTop: 9, marginBottom: 11, marginHorizontal: 20, fontFamily: fontFor(700), fontSize: 36, lineHeight: 58, color: colors.textInverse, textAlign: 'left' },
-  // Cards at x 17, w 342.
-  card: { marginLeft: 17, marginRight: 34, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
-  wide: { marginLeft: 17, marginRight: 34 },
+  // Cards centred, 20 from both edges.
+  card: { marginHorizontal: 20, backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 12 },
+  wide: { marginHorizontal: 20 },
   h21: { fontFamily: fontFor(700), fontSize: 21, lineHeight: 35, color: colors.cardInk, textAlign: 'left' },
   h20: { flexShrink: 1, fontFamily: fontFor(700), fontSize: 20, lineHeight: 33, color: colors.cardInk, textAlign: 'left' },
   small: { fontFamily: fontFor(400), fontSize: 13, lineHeight: 21, color: colors.slateInk, textAlign: 'left' },

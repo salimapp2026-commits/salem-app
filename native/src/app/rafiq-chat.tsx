@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
   bell: { padding: 8, borderRadius: 100, backgroundColor: '#3a9aff' },
   headerIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 
-  modes: { flexDirection: 'row', gap: 8, marginLeft: 10, marginRight: 30, marginTop: 23 },
+  modes: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginTop: 23 },
   mode: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 10 },
   modeOn: { backgroundColor: '#261cc1' },
   modeLabel: { ...textStyle(T.mode) },
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
   detailsText: { ...textStyle(T.small), color: colors.textSecondary },
   consentErr: { ...textStyle(T.small), color: colors.alertCritical },
 
-  moodTop: { marginTop: 69, marginLeft: 19, marginRight: 21, gap: 28 },
+  moodTop: { marginTop: 69, marginHorizontal: 20, gap: 28 },
   moodTopAlone: { marginTop: 23 },   // the Voice / Chat switch above it is hidden
   moodTitle: { ...textStyle({ size: 20, line: 26, weight: 700 }), color: '#1a237e', marginLeft: 1, textAlign: 'left' },
   moodBox: { gap: 8 },

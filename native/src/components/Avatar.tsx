@@ -1,11 +1,13 @@
 // Circular profile photo. If `url` is set, renders the image. Otherwise
-// falls back to a colored circle with the first letter of `displayName`.
+// falls back to a colored circle with the first letter of `displayName`, or a person icon
+// while there is no name (never a "?": Adam, 14 Dec 2026).
 // The fallback handles any string — Latin, Arabic, mixed — by extracting
 // the first non-whitespace character.
 //
 // Sizes: pass a `size` (px) — defaults to 48. We compute font size as
 // ~45% of the diameter so initials always fit cleanly.
 import { Image, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
+import { Feather } from '@react-native-vector-icons/feather';
 import { Text } from '@/components/Text';
 import { colors, type } from '@/theme/tokens';
 
@@ -45,20 +47,20 @@ export function Avatar({
       ]}
       accessibilityLabel={displayName ?? 'avatar'}
     >
-      <Text maxScale={1} style={[styles.letter, { fontSize }]}>{letter}</Text>
+      {letter ? <Text maxScale={1} style={[styles.letter, { fontSize }]}>{letter}</Text> : <Feather name="user" size={fontSize} color="#fff" />}
     </View>
   );
 }
 
 function firstLetter(name?: string | null): string {
-  if (!name) return '?';
+  if (!name) return '';
   const trimmed = name.trim();
-  if (!trimmed) return '?';
+  if (!trimmed) return '';
   // Use the iterator so multi-byte glyphs (Arabic + emoji) count as one.
   for (const ch of trimmed) {
     if (ch.trim().length > 0) return ch.toUpperCase();
   }
-  return '?';
+  return '';
 }
 
 // Deterministic color based on the name so the same person gets the same

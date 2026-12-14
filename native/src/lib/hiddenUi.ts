@@ -17,3 +17,9 @@ export const SHOW_VOICE_SPEED: boolean = false;
 
 /** Profile: the Salem Smart Band card with "Own the band". */
 export const SHOW_OWN_BAND: boolean = false;
+
+/** Elder's home: the round initial at the top left (it showed "?" when the account had no name). */
+export const SHOW_HOME_AVATAR: boolean = false;
+
+/** Profile: "Health history" under "Privacy and data". The one under "More" stays. */
+export const SHOW_HEALTH_IN_PRIVACY: boolean = false;

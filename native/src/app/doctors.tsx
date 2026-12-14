@@ -205,19 +205,19 @@ const styles = StyleSheet.create({
   // Frame (status bar 32): wordmark 157 × 56 at (4, 31); SOS at (254, 43); bell at the right edge.
   top: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 157, height: 56, marginStart: 4 },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 14, marginEnd: 14 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 14, marginEnd: 18 },
   bell: { padding: 2 },
   // Search #f5f5f5 r8 pl12 pr16 gap12 w364 at (17, 86); 36 high here (frame 29) for typing.
-  search: { marginStart: 17, marginEnd: 12, minHeight: 36, borderRadius: 8, backgroundColor: '#f5f5f5', flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 16 },
+  search: { marginHorizontal: 20, minHeight: 36, borderRadius: 8, backgroundColor: '#f5f5f5', flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingEnd: 16 },
   searchInput: { flex: 1, fontFamily: fontFor(400), fontSize: 16, color: '#151934', paddingVertical: 4, textAlign: 'left' },
   // Pills gap8 at (42, 122): 1 px #e6e6e6, r6, px10 py5, icon 18 + 14/500 white.
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginStart: 42, marginTop: 0 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 20, marginTop: 6 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#e6e6e6', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5, minHeight: 34 },
   pillOn: { backgroundColor: '#ffffff' },
   pillText: { fontFamily: fontFor(500), fontSize: 14, lineHeight: 22, color: '#ffffff' },
   // Cards r8 w326 h206 at x36, 20 apart, first at y161.
-  list: { paddingTop: 5, paddingBottom: 24, gap: 20 },
-  card: { marginStart: 36, marginEnd: 31, minHeight: 206, borderRadius: 8, flexDirection: 'row', alignItems: 'center', paddingStart: 17, paddingEnd: 12, gap: 12 },
+  list: { paddingTop: 12, paddingBottom: 24, gap: 20 },
+  card: { marginHorizontal: 20, minHeight: 206, borderRadius: 8, flexDirection: 'row', alignItems: 'center', paddingStart: 17, paddingEnd: 12, gap: 12 },
   tile: { width: 104, height: 97, borderRadius: 28, backgroundColor: '#3a9aff', alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: 4 },
   name: { fontFamily: fontFor(700), fontSize: 18, color: '#261cc1', textAlign: 'left' },

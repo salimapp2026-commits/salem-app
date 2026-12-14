@@ -102,7 +102,7 @@ export default function PairScan() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#261cc1', alignItems: 'center' },
   // Wordmark 229 × 83 at (76, 79) — 32 under the 47 status bar.
-  logo: { width: 229, height: 83, marginTop: 32, alignSelf: 'center', marginEnd: 12 },
+  logo: { width: 229, height: 83, marginTop: 32, alignSelf: 'center', left: 5 },
   // Header row px24 py12 at y 150 (overlaps the wordmark's foot by 12 in the frame).
   header: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, marginTop: -12 },
   close: { width: 36, height: 36, borderRadius: 100, backgroundColor: '#2b2b30', alignItems: 'center', justifyContent: 'center' },

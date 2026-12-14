@@ -220,31 +220,31 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
 
   // Frame 187:780: title Inter 700 36/1.6 at (23, 189); badges row at (18, 247).
-  title: { marginLeft: 23, marginTop: 56, fontFamily: fontFor(700), fontSize: 36, lineHeight: 58, color: colors.textInverse, textAlign: 'left' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 18, marginRight: 15 },
+  title: { marginHorizontal: 20, marginTop: 56, fontFamily: fontFor(700), fontSize: 36, lineHeight: 58, color: colors.textInverse, textAlign: 'left' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: 18 },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: colors.surface },
   badgeLight: { backgroundColor: '#f5f7ff' },
   badgeLav: { backgroundColor: '#e8eaf6' },
   badgeText: { fontFamily: fontFor(600), fontSize: 11, lineHeight: 18 },
 
   // Members card (196:114) at (24, 326) w343, p20, gap 12.
-  members: { marginTop: 53, marginLeft: 24, marginRight: 26 },
+  members: { marginTop: 53, marginLeft: 20, marginRight: 20 },
   membersSpace: { height: 405 },
 
   // Calls at (19, 711) w351 gap 8, 33 under the card.
-  calls: { flexDirection: 'row', gap: 8, marginTop: 33, marginStart: 19, marginEnd: 23 },
+  calls: { flexDirection: 'row', gap: 8, marginTop: 33, marginHorizontal: 20 },
   callBtn: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
   callText: { fontFamily: fontFor(600), fontSize: 14, color: NAVY },
 
   // Permissions summary at (11, 792) w351.
-  summary: { marginTop: 33, marginStart: 11, marginEnd: 31, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 8 },
+  summary: { marginTop: 33, marginHorizontal: 20, backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 8 },
   summaryTitle: { fontFamily: fontFor(700), fontSize: 18, lineHeight: 26, color: NAVY, textAlign: 'left' },
   summaryBody: { fontFamily: fontFor(400), fontSize: 14, lineHeight: 22, color: INK, textAlign: 'left' },
   manage: { minHeight: 48, borderRadius: 12, backgroundColor: '#e8eaf6', alignItems: 'center', justifyContent: 'center' },
   manageText: { fontFamily: fontFor(600), fontSize: 14, color: NAVY },
 
   // Screen content at top 962, px 24, gap 18.
-  content: { marginTop: 18, paddingHorizontal: 24, gap: 18 },
+  content: { marginTop: 18, paddingHorizontal: 20, gap: 18 },
   sectionTitle: { fontFamily: fontFor(700), fontSize: 20, lineHeight: 30, color: colors.textInverse, textAlign: 'left' },
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, gap: 17 },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 },

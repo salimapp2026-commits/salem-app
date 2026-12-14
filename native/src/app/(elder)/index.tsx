@@ -27,7 +27,7 @@ import { useCircleCorners, useElderStats, useTodayDoses } from '@/lib/elderHomeD
 import { useElderLocation } from '@/lib/locationPrompt';
 import { useBand } from '@/lib/bandBle';
 import { useAuthStore } from '@/stores/authStore';
-import { SHOW_CALL_BUTTONS } from '@/lib/hiddenUi';
+import { SHOW_CALL_BUTTONS, SHOW_HOME_AVATAR } from '@/lib/hiddenUi';
 import { formatClock, t, tf } from '@/lib/i18n';
 import {
   type BandBadge, type Dose, type ElderStats, type Member, dialable, elderDoses, initials, withLiveHeartRate, withLiveSkin,
@@ -151,7 +151,7 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.logoRow}>
-          <View style={styles.meAvatar}><Avatar displayName={name ?? null} size={40} /></View>
+          {SHOW_HOME_AVATAR ? <View style={styles.meAvatar}><Avatar displayName={name ?? null} size={40} /></View> : null}
           <Pressable onPress={onBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={t('more.notifications')} hitSlop={6}>
             <BellIcon dot={(unread ?? 0) > 0} />
           </Pressable>
@@ -187,7 +187,7 @@ export function ElderHomeView({ plan, dosesLoaded, stats: s, caregiver, doctor, 
           </View>
         ) : null}
 
-        <View style={styles.stats}><VitalCards stats={s} side={13} onHeartRate={onHeartRate} onActivity={onActivity} stepGoal /></View>
+        <View style={styles.stats}><VitalCards stats={s} side={EDGE} onHeartRate={onHeartRate} onActivity={onActivity} stepGoal /></View>
 
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle}>{t('eh.medsTitle')}</Text>
@@ -306,7 +306,7 @@ function DoseRow({ dose, busy, onTook }: { dose: Dose; busy: boolean; onTook: ()
  *  elder's Care Circle tab (187:780), which gives its own width and navy lines. */
 export function CareCircle({ band, caregiver, doctor, width: fixedW, lineColor }: { band: BandBadge; caregiver: Member | null; doctor: Member | null; width?: number; lineColor?: string }) {
   const { width } = useWindowDimensions();
-  const cardW = fixedW ?? width - 41;
+  const cardW = fixedW ?? width - 2 * EDGE;
   const dx = (cardW - 352) / 2;   // the design's coordinates are for a 352-wide card
   return (
     <View style={[styles.circleCard, { width: cardW }]}>
@@ -343,6 +343,10 @@ function Corner({ left, member, fallbackInitial, empty, tint }: { left: number; 
 const NAVY = '#1a237e';
 const SLATE = '#4c5671';
 
+// Every block has the same space at its left and right (Adam, 14 Dec 2026; the frame's
+// blocks were a few px off centre).
+const EDGE = 16;
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.primary },
   scroll: { paddingBottom: 24 },
@@ -353,18 +357,18 @@ const styles = StyleSheet.create({
   // 35 × 28 at (133, 108) · wordmark 187 × 67 at (218, 87), running off the right edge.
   logoRow: { height: 92, marginTop: 24 },
   meAvatar: { position: 'absolute', left: 27, top: 25 },
-  bell: { position: 'absolute', left: 86, top: 32, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  bubble: { position: 'absolute', left: 133, top: 37, width: 35, height: 28, alignItems: 'center', justifyContent: 'center' },
+  bell: { position: 'absolute', left: SHOW_HOME_AVATAR ? 86 : EDGE, top: 32, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  bubble: { position: 'absolute', left: SHOW_HOME_AVATAR ? 133 : EDGE + 47, top: 37, width: 35, height: 28, alignItems: 'center', justifyContent: 'center' },
   logo: { position: 'absolute', right: -12, top: 16, width: 187, height: 67 },
 
-  sosRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingStart: 25, paddingEnd: 47 },
+  sosRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: EDGE },
   badge: { marginTop: 9, backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   badgeNeutral: { backgroundColor: colors.lavender },
   badgeText: { ...textStyle(elderType.badge), color: colors.mintInk },
   badgeTextNeutral: { color: colors.inkMuted },
 
   locLine: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 22, marginTop: 18,
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: EDGE, marginTop: 18,
     backgroundColor: colors.surface, borderRadius: radius.stat, paddingVertical: 12, paddingHorizontal: 16,
   },
   locText: { ...textStyle(elderType.body), color: colors.ink, flex: 1 },
@@ -373,9 +377,9 @@ const styles = StyleSheet.create({
 
   stats: { marginTop: 43 },   // the variant frame 187:1132: cards at 243
 
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 21, paddingStart: 11, paddingEnd: 16, marginTop: 22 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 21, paddingHorizontal: EDGE, marginTop: 22 },
   sectionTitle: { ...textStyle(elderType.sectionTitle), color: colors.textInverse, flexShrink: 1 },
-  doses: { paddingStart: 15, paddingEnd: 12, gap: 18, marginTop: 3 },
+  doses: { paddingHorizontal: EDGE, gap: 18, marginTop: 3 },
   checklist: { backgroundColor: colors.surface, borderRadius: 16, padding: 15, gap: 12 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkHeadText: { flex: 1, gap: 3 },
@@ -396,7 +400,7 @@ const styles = StyleSheet.create({
   allTaken: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.mint, borderRadius: radius.stat, padding: 16, minHeight: 88 },
   allTakenText: { ...textStyle(elderType.body), color: colors.mintInk, flex: 1 },
 
-  askCard: { backgroundColor: colors.surface, borderRadius: radius.panel, padding: 20, gap: 12, marginStart: 16, marginEnd: 22, marginTop: 49 },
+  askCard: { backgroundColor: colors.surface, borderRadius: radius.panel, padding: 20, gap: 12, marginHorizontal: EDGE, marginTop: 49 },
   askText: { ...textStyle(elderType.question), color: colors.ink },
   btn: { borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 10 },
   btnPrimary: { backgroundColor: colors.primary, minHeight: 72 },
@@ -404,7 +408,7 @@ const styles = StyleSheet.create({
   btnSecondary: { backgroundColor: colors.lavender, minHeight: touch.elderMin },
   btnSecondaryText: { ...textStyle(elderType.action), color: colors.primary },
 
-  circleHeading: { paddingTop: 18, paddingBottom: 20, paddingHorizontal: 24, gap: 12, marginTop: 23 },
+  circleHeading: { paddingTop: 18, paddingBottom: 20, paddingHorizontal: EDGE, gap: 12, marginTop: 23 },
   pageTitle: { ...textStyle(elderType.pageTitle), color: colors.textInverse },
   circleSub: { ...textStyle(elderType.caption), color: colors.textInverse },
   circleCard: { height: 318, alignSelf: 'center', backgroundColor: colors.surface, borderRadius: radius.panel },
@@ -423,7 +427,7 @@ const styles = StyleSheet.create({
 
   callBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 72,
-    borderRadius: radius.button, paddingHorizontal: 18, paddingVertical: 10, marginHorizontal: 30, marginTop: 20,
+    borderRadius: radius.button, paddingHorizontal: 18, paddingVertical: 10, marginHorizontal: EDGE, marginTop: 20,
   },
   callWhite: { backgroundColor: colors.surface },
   callLavender: { backgroundColor: colors.lavender },

@@ -28,7 +28,7 @@ import { syncState, useBandStatus } from '@/lib/band';
 import { useBand } from '@/lib/bandBle';
 import { confirm } from '@/lib/confirm';
 import { formatClock, getLocale, t, tf } from '@/lib/i18n';
-import { SHOW_OWN_BAND, SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
+import { SHOW_HEALTH_IN_PRIVACY, SHOW_OWN_BAND, SHOW_OLD_MORE_ROWS } from '@/lib/hiddenUi';
 import { elderIdsIManage } from '@/lib/medicines';
 import { pushPermission, requestPushPermission } from '@/lib/oneSignal';
 import { prettyPhone } from '@/lib/phone';
@@ -133,7 +133,9 @@ export function ProfileSettings({ role }: { role: Role }) {
           <View style={styles.person}>
             {self.data?.avatar_url
               ? <Avatar url={self.data.avatar_url} displayName={name} size={58} />
-              : <View style={styles.initial}><Text maxScale={1} style={styles.initialText}>{[...name.trim()][0]?.toUpperCase() ?? '?'}</Text></View>}
+              : <View style={styles.initial}>{name.trim()
+                  ? <Text maxScale={1} style={styles.initialText}>{[...name.trim()][0].toUpperCase()}</Text>
+                  : <Feather name="user" size={26} color={colors.navyInk} />}</View>}
             <View style={styles.flex}>
               <Text style={styles.name}>{name}</Text>
               <Text style={styles.meta}>{phone ? `${prettyPhone(phone)} · ` : ''}{t(`pf.account.${role}`)}</Text>
@@ -172,7 +174,7 @@ export function ProfileSettings({ role }: { role: Role }) {
                 onPress={() => router.push(elder ? '/(elder)/circle' : '/(family)/circle')} />
               <Divider />
             </WhiteCard>
-            {managesMeds ? (
+            {SHOW_HEALTH_IN_PRIVACY && managesMeds ? (
               <WhiteCard>
                 <DetailRow icon={<ShieldCheckIcon size={22} />} title={t('more.health')} onPress={() => router.push('/health-history')} />
                 <Divider />
@@ -268,7 +270,7 @@ const styles = StyleSheet.create({
   verifiedText: { fontFamily: fontFor(600), fontSize: 12, lineHeight: 19, color: '#176b56' },
   moreTitle: { marginTop: -5 },
   // Salem Smart Band (30, 1729) w338.
-  shop: { marginTop: 26, marginLeft: 30, marginRight: 25, backgroundColor: colors.periwinkle, borderRadius: 16, padding: 20, gap: 12 },
+  shop: { marginTop: 26, marginHorizontal: 27, backgroundColor: colors.periwinkle, borderRadius: 16, padding: 20, gap: 12 },
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   shopIcon: { marginTop: 10 },
   shopTitle: { fontFamily: fontFor(700), fontSize: 22, lineHeight: 36, color: colors.cardInk, textAlign: 'left' },

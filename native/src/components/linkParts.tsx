@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 32 },
   // Figma 187:2106: wordmark top 81, nav row top 178, 338-wide column (the frame's
   // 402-wide flow is a drawing overhang; centred here).
-  logo: { width: 229, height: 83, alignSelf: 'center', marginTop: 34 },
+  logo: { width: 229, height: 83, alignSelf: 'center', left: 5, marginTop: 34 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 12, marginTop: 14 },
   back: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   navTitle: { ...textStyle(T.navTitle), color: colors.textInverse, flexShrink: 1, textAlign: 'center' },

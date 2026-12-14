@@ -117,8 +117,8 @@ const styles = StyleSheet.create({
   navTitle: { fontFamily: fontFor(700), fontSize: 24, lineHeight: 31, color: colors.textInverse, flex: 1, textAlign: 'center' },
   navSpacer: { width: 37, height: 36 },
 
-  // Cards 353 wide (23 px side margins), 16 padding, 8 gap; first at y 160, 38 px apart.
-  list: { paddingLeft: 23, paddingRight: 17, paddingTop: 54, paddingBottom: space.xl, gap: 38, flexGrow: 1 },
+  // Cards 353 wide (20 px side margins), 16 padding, 8 gap; first at y 160, 38 px apart.
+  list: { paddingHorizontal: 20, paddingTop: 54, paddingBottom: space.xl, gap: 38, flexGrow: 1 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.notice,

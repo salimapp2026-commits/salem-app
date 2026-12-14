@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   // Back 40 at (21, 108); wordmark at (100, 95) 182 × 66 (status bar 32 in the frame).
   top: { height: 92, marginTop: 48 },
   back: { position: 'absolute', left: 21, top: 13, width: 40, height: 40, borderRadius: 20, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
-  wordmark: { position: 'absolute', left: '50%', marginLeft: -96.5, top: 0, width: 182, height: 66 },
+  wordmark: { position: 'absolute', left: '50%', marginLeft: -87, top: 0, width: 182, height: 66 },
   // Title 28 bold white, two lines centred, 18 under the wordmark.
   title: { marginTop: 0, marginHorizontal: 40, fontFamily: fontFor(700), fontSize: 28, lineHeight: 36, color: '#ffffff', textAlign: 'center' },
   // Rows white r10 w359 h68 at x21, 33 apart; label 15 black at x45; chevron #261cc1 at x345.

@@ -111,7 +111,9 @@ export default function CaregiverCircle() {
         .select(
           'id, user_id, member_role, status, can_read_health, can_read_location, user:profiles!care_circle_members_user_id_fkey(id, display_name, role)',
         )
-        .eq('circle_id', elderCircle!.circle_id);
+        .eq('circle_id', elderCircle!.circle_id)
+        // Someone taken out of the circle keeps a row; they must not show up as "Unknown".
+        .neq('status', 'removed');
       if (error) throw error;
       return (data ?? []) as unknown as Member[];
     },

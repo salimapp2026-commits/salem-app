@@ -538,7 +538,7 @@ function DetailRow({ on, title, body, icon, disabled, onChange }: {
 // min 60, gap 14, title 17 semibold, text 13, symbol 40.
 const styles = StyleSheet.create({
   page: { paddingBottom: space.xxl },
-  content: { paddingLeft: 18, paddingRight: 40, paddingTop: 6, gap: 18 },
+  content: { paddingHorizontal: 20, paddingTop: 6, gap: 18 },
   countBadge: {
     alignSelf: 'flex-start', backgroundColor: colors.periwinkle, borderRadius: radius.pill,
     paddingHorizontal: 12, paddingVertical: 4,

@@ -25,7 +25,7 @@ import { colors, fontFor } from '@/theme/tokens';
 const NAVY = '#1a237e';
 const SLATE = '#4c5671';
 const INK = '#151934';
-const PLOT_W = 330;
+const PLOT_W = 330;   // on a narrow phone the plot stays inside its card
 const PLOT_H = 160;
 
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -208,7 +208,7 @@ export function TrendsScreen({ metric }: { metric: 'heart_rate' | 'steps' }) {
             )}
             {deviceLine ? <Text style={styles.small}>{deviceLine}</Text> : null}
           </View>
-          <View style={styles.trend} onLayout={(e) => setPlotW(Math.max(PLOT_W, e.nativeEvent.layout.width))}>
+          <View style={styles.trend} onLayout={(e) => { const w = e.nativeEvent.layout.width; setPlotW(Math.max(w, Math.min(PLOT_W, w + 16))); }}>
             <View style={styles.chartTop}>
               {steps ? null : <Text style={styles.axis}>{s.top} bpm</Text>}
               <View style={styles.badge}><Text style={styles.badgeText}>{t(s.last?.source === 'band' ? 'hr.bandReadings' : 'hr.readings')}</Text></View>
@@ -288,16 +288,16 @@ function Detail({ icon, title, sub, action, onAction }: { icon: 'watch' | 'activ
 const styles = StyleSheet.create({
   // Figma 187:429 (393 wide, from the top of the screen; the safe area gives 54).
   scroll: { paddingBottom: 24 },
-  sos: { position: 'absolute', right: 29, top: 13, zIndex: 1 },
-  title: { marginLeft: 19, marginTop: 44, fontFamily: fontFor(700), fontSize: 35, lineHeight: 46, color: colors.textInverse },
-  ranges: { flexDirection: 'row', gap: 8, marginLeft: 15, marginRight: 31, marginTop: 14 },
+  sos: { position: 'absolute', right: 20, top: 13, zIndex: 1 },
+  title: { marginHorizontal: 20, marginTop: 44, fontFamily: fontFor(700), fontSize: 35, lineHeight: 46, color: colors.textInverse },
+  ranges: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginTop: 14 },
   range: { flex: 1, minHeight: 60, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   rangeOn: { backgroundColor: NAVY },
   rangeText: { fontFamily: fontFor(600), fontSize: 17, lineHeight: 27, color: NAVY },
   rangeTextOn: { color: colors.textInverse },
   pressed: { opacity: 0.85 },
   main: {
-    marginLeft: 15, marginRight: 25, marginTop: 33, backgroundColor: colors.surface, borderRadius: 16,
+    marginHorizontal: 20, marginTop: 33, backgroundColor: colors.surface, borderRadius: 16,
     paddingHorizontal: 20, paddingVertical: 10, gap: 12, alignItems: 'center',
   },
   badge: { backgroundColor: '#f5f7ff', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 4 },
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   plot: { alignSelf: 'center' },
   ticks: { flexDirection: 'row', justifyContent: 'space-between' },
   period: { alignSelf: 'stretch', fontFamily: fontFor(400), fontSize: 12, lineHeight: 20, color: SLATE },
-  content: { marginTop: 33, marginLeft: 16, marginRight: 25, gap: 18 },
+  content: { marginTop: 33, marginHorizontal: 20, gap: 18 },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1, minWidth: 0 },
   info: { backgroundColor: '#e8eaf6', borderRadius: 16, padding: 16, gap: 12 },

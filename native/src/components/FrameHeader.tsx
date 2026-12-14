@@ -45,16 +45,16 @@ const styles = StyleSheet.create({
   },
   square: { borderRadius: 16 },
   wordmark: { position: 'absolute', right: 1, top: 3, width: 238, height: 86 },
-  title: { marginLeft: 22, fontFamily: fontFor(700), fontSize: 32, lineHeight: 51, color: colors.textInverse, textAlign: 'left' },
-  subtitle: { marginLeft: 22, marginTop: -6, fontFamily: fontFor(400), fontSize: 14, lineHeight: 23, color: colors.textInverse, textAlign: 'left' },
+  title: { marginLeft: 20, marginRight: 8, fontFamily: fontFor(700), fontSize: 32, lineHeight: 51, color: colors.textInverse, textAlign: 'left' },
+  subtitle: { marginHorizontal: 20, marginTop: -6, fontFamily: fontFor(400), fontSize: 14, lineHeight: 23, color: colors.textInverse, textAlign: 'left' },
 });
 
 const large = StyleSheet.create({
   top: { height: 86 },
   back: { left: 20, top: 27, width: 44, height: 44, borderRadius: 22 },
   wordmark: { right: -4, top: 27, width: 201, height: 73 },
-  title: { marginLeft: 19, fontSize: 36, lineHeight: 58 },
-  subtitle: { marginLeft: 19, marginTop: 0 },
+  title: { marginHorizontal: 20, fontSize: 36, lineHeight: 58 },
+  subtitle: { marginHorizontal: 20, marginTop: 0 },
 });
 
 const profile = StyleSheet.create({

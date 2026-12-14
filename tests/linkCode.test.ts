@@ -23,7 +23,7 @@ describe('linking: typing a code', () => {
 
 describe('linking: who can add whom', () => {
   it('the elder and a primary caretaker add caregivers or doctors; other caregivers bring in their parent; doctors add no one', () => {
-    expect(addChoices('elder', false)).toEqual(['caregiver', 'doctor']);
+    expect(addChoices('elder', false)).toEqual(['caregiver']);   // only the caregiver pays for a doctor
     expect(addChoices('family', true)).toEqual(['caregiver', 'doctor']);
     expect(addChoices('family', false)).toEqual(['parent']);
     expect(addChoices('doctor', true)).toEqual([]);

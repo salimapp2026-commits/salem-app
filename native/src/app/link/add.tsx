@@ -1,6 +1,6 @@
 // "Add a family member" — Figma "Accounts link" (52:2298), for every role that may add
-// (founder, 2026-11-01). The elder or a primary caretaker chooses what the new member is
-// (caregiver or doctor); any other caregiver can bring in their own parent (L2) — only
+// (founder, 2026-11-01). A primary caretaker chooses what the new member is (caregiver
+// or doctor); the elder adds caregivers only, because a doctor is paid for (14 Dec 2026); any other caregiver can bring in their own parent (L2) — only
 // the elder and the primary caretaker add members to a circle. The app
 // makes a one-time 4-digit code (create_link_code, step32b) and shows it with a Share
 // button (WhatsApp etc.). Single use, 15 minutes; the screen waits for it to be used.

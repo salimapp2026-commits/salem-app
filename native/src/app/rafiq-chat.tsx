@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: 'row', alignItems: 'center', height: 69, paddingHorizontal: 16, gap: 8, borderBottomWidth: 0.5, borderBottomColor: HEADER_LINE },
   back: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  mark: { width: 68, height: 59, marginLeft: -8, marginRight: -8 },
+  mark: { width: 36, height: 59, marginLeft: 1, marginRight: 15 },
   title: { ...textStyle(T.title), color: '#000000' },
   bell: { padding: 8, borderRadius: 100, backgroundColor: '#3a9aff' },
   headerIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

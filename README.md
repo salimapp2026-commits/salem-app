@@ -60,8 +60,9 @@ the database with row-level security, not only in the app.
 - **Health history**: conditions, allergies, weight and height, filled in by the elder
   or the main caregiver.
 - **Doctor directory**: doctors who choose to be listed, with their specialty, degree,
-  clinic address and monthly price. Each doctor sets their own price. The family
-  subscribes first, then the doctor joins the care circle.
+  clinic address and monthly price. Each doctor sets their own price. The
+  primary caregiver subscribes first (never the elder), then the doctor joins the
+  care circle.
 - **Salem Band over Bluetooth** (prototype): the app reads heart rate, steps, skin
   temperature and the band's SOS button.
 - **Plans**: Free, Family and Family Plus, shown in Egyptian pounds in Egypt and in US

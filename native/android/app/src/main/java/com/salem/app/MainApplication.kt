@@ -1,6 +1,9 @@
 package com.salem.app
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -32,6 +35,21 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    createEmergencyChannel()
     loadReactNative(this)
+  }
+
+  /**
+   * SOS, fall and other urgent alerts arrive on this channel (EMERGENCY_CHANNEL in the server's
+   * pushPayload.ts): high importance, so Android shows them on top of the screen with sound.
+   */
+  private fun createEmergencyChannel() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel =
+        NotificationChannel("salem_emergency", "Emergency alerts", NotificationManager.IMPORTANCE_HIGH)
+    channel.description = "SOS, a possible fall, or your family member may need you now"
+    channel.enableVibration(true)
+    channel.vibrationPattern = longArrayOf(0, 600, 250, 600, 250, 600)
+    getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
   }
 }

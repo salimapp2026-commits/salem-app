@@ -7,6 +7,7 @@
 // (Adam, 14 Dec 2026): the doctor's subscription. It comes before the doctor joins; until a
 // provider is connected the person continues as a test. Then subscribe_to_doctor (step38a):
 // 'added' = a demo doctor joined at once, 'code' = a real doctor joins with the one-time code.
+// The caregiver pays, never the elder: an elder who lands here is told so (step38b).
 import { Feather } from '@react-native-vector-icons/feather';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -17,11 +18,13 @@ import { t, tf } from '@/lib/i18n';
 import { safeBack } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
 import { useLocalSearchParams, useRouter } from '@/navigation/router';
+import { useAuthStore } from '@/stores/authStore';
 import { fontFor } from '@/theme/tokens';
 
 const METHODS = ['card', 'mobile'] as const;
 
 export default function PaymentMethod() {
+  const elder = useAuthStore((s) => s.role) === 'elder';
   const [picked, setPicked] = useState<(typeof METHODS)[number] | null>(null);
   const router = useRouter();
   const qc = useQueryClient();
@@ -53,7 +56,7 @@ export default function PaymentMethod() {
           <Text style={styles.doctorText}>{t(price ? 'dd.subscribeNote' : 'pay.doctorAny')}</Text>
         </View>
       ) : null}
-      {state === 'added' ? (
+      {elder ? <Text style={styles.notice}>{t('pay.caregiverOnly')}</Text> : state === 'added' ? (
         <View accessibilityLiveRegion="polite">
           <Text style={[styles.title, styles.after]}>{tf('pay.added', { name: name ?? t('co.doctor') })}</Text>
           <Text style={styles.notice}>{t('pay.addedSub')}</Text>

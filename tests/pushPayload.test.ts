@@ -2,7 +2,8 @@
 // for callers that send nothing new; reminder buttons in the recipient's language; the
 // event id travels in the data; a reminder expires.
 import { describe, expect, it } from 'vitest';
-import { isButtons, oneSignalAuth, oneSignalBody } from '../supabase/functions/_shared/pushPayload';
+import { readFileSync } from 'node:fs';
+import { EMERGENCY_CHANNEL, isButtons, oneSignalAuth, oneSignalBody } from '../supabase/functions/_shared/pushPayload';
 
 const base = { appId: 'app', playerIds: ['p1'], title: 'T', text: 'B', lang: 'en' as const, critical: false,
   data: { elder_id: 'e', severity: 'info', source_kind: 'reminder', source_id: null } };
@@ -15,6 +16,13 @@ describe('push payload', () => {
       priority: 5, data: base.data,
     });
     expect(oneSignalBody({ ...base, critical: true }).priority).toBe(10);
+  });
+  it('an SOS uses the emergency channel the app creates; other pushes do not', () => {
+    expect(oneSignalBody({ ...base, critical: true }).existing_android_channel_id).toBe(EMERGENCY_CHANNEL);
+    expect(oneSignalBody(base)).not.toHaveProperty('existing_android_channel_id');
+    expect(oneSignalBody({ ...base, critical: true, emergencyChannel: false })).not.toHaveProperty('existing_android_channel_id');
+    const app = readFileSync('native/android/app/src/main/java/com/salem/app/MainApplication.kt', 'utf8');
+    expect(app).toContain(`NotificationChannel("${EMERGENCY_CHANNEL}"`);
   });
   it('reminder buttons in the recipient\'s language; event id in the data; one hour to live', () => {
     const b = oneSignalBody({ ...base, buttons: BUTTONS, extraData: { event_id: 7 }, ttlSeconds: 3600 });

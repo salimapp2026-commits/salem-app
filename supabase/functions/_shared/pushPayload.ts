@@ -8,6 +8,13 @@
 //   • extra_data: {...}          → merged into the push data (e.g. { event_id })
 //   • ttl_seconds                → a push older than this is not delivered (a dose
 //                                  reminder is useless an hour later)
+//
+// v10: a critical push (SOS, fall, urgent) names the app's emergency channel, so Android shows it
+// on top of the screen with sound. An app without that channel (before vc31) uses its
+// normal one.
+
+/** Created in MainApplication.kt; the two names must match. */
+export const EMERGENCY_CHANNEL = 'salem_emergency';
 
 export type Lang = 'en' | 'ar';
 export type PushButton = { id: string; en: string; ar: string };
@@ -25,6 +32,7 @@ export function oneSignalBody(p: {
   text: string;
   lang: Lang;
   critical: boolean;
+  emergencyChannel?: boolean;   // false: a critical push without the channel (second try)
   data: Record<string, unknown>;
   buttons?: PushButton[] | null;
   extraData?: Record<string, unknown> | null;
@@ -38,6 +46,7 @@ export function oneSignalBody(p: {
     priority: p.critical ? 10 : 5,
     data: { ...(p.extraData ?? {}), ...p.data },
   };
+  if (p.critical && p.emergencyChannel !== false) body.existing_android_channel_id = EMERGENCY_CHANNEL;
   if (p.buttons && p.buttons.length) {
     body.buttons = p.buttons.map((b) => ({ id: b.id, text: p.lang === 'ar' ? b.ar : b.en }));
   }

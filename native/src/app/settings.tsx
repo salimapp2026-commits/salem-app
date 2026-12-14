@@ -134,11 +134,14 @@ export default function Settings() {
             {isElder ? <HealthConnectSection /> : null}
             {isElder ? <BandSection /> : null}
             {isDoctor ? <DirectorySection /> : null}
-            <Button
-              label="Subscription & plans"
-              variant="secondary"
-              onPress={() => router.push('/plans')}
-            />
+            {/* The caregiver pays, never the elder (Adam, 14 Dec 2026). */}
+            {!isElder ? (
+              <Button
+                label="Subscription & plans"
+                variant="secondary"
+                onPress={() => router.push('/plans')}
+              />
+            ) : null}
             <PasswordSection email={userEmail ?? null} />
             <Button
               label={t('common.signOut')}

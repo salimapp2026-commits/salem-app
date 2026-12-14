@@ -57,7 +57,7 @@ export default function DoctorDirectory() {
   });
   const favSet = useMemo(() => new Set(favorites), [favorites]);
   const shown = pickDoctors(list.data ?? [], pill, favSet);
-  // Only the elder and the primary caretaker add members (create_link_code, step32d).
+  // Only the primary caretaker pays and adds a doctor, never the elder (Adam, 14 Dec 2026).
   const me = useAuthStore((s) => s.user?.id);
   const primary = useQuery({
     queryKey: ['is_primary_caretaker', me],
@@ -69,7 +69,7 @@ export default function DoctorDirectory() {
       return (data ?? []).length > 0;
     },
   });
-  const canAdd = role === 'elder' || primary.data === true;
+  const canAdd = primary.data === true;
   const missing = list.isError && directoryMissing(list.error as { code?: string });
 
   // A doctor in the circle: the usual 1:1 conversation (same as Care Circle's "Message Dr.").
@@ -186,7 +186,7 @@ export default function DoctorDirectory() {
                     <Text style={[styles.btnText, { color: '#ffffff' }]}>{t('dd.subscribe')}</Text>
                   </Pressable>
                 ) : null}
-                <Text style={styles.note}>{t(!open.price_egp ? 'dd.noPrice' : canAdd ? 'dd.subscribeNote' : 'dd.onlyPrimary')}</Text>
+                <Text style={styles.note}>{t(!open.price_egp ? 'dd.noPrice' : canAdd ? 'dd.subscribeNote' : role === 'elder' ? 'dd.askCaregiver' : 'dd.onlyPrimary')}</Text>
               </>
             ) : null}
             <Pressable onPress={() => setOpen(null)} style={styles.closeBtn} accessibilityRole="button">

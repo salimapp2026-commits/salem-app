@@ -32,7 +32,8 @@ export function statusKey(status: string | null | undefined): string {
  *  in their own parent (L2). */
 export function addChoices(bucket: 'elder' | 'family' | 'doctor', isPrimary: boolean): JoinsAs[] {
   if (bucket === 'doctor') return [];
-  if (bucket === 'elder') return ['caregiver', 'doctor'];
+  // A doctor needs a subscription, and only the caregiver pays (Adam, 14 Dec 2026).
+  if (bucket === 'elder') return ['caregiver'];
   return isPrimary ? ['caregiver', 'doctor'] : ['parent'];
 }
 

@@ -23,6 +23,7 @@ import { Feather } from '@react-native-vector-icons/feather';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { safeBack } from '@/lib/nav';
 import { useRouter } from '@/navigation/router';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 import { colors, fontFor } from '@/theme/tokens';
@@ -76,6 +77,8 @@ const PLANS: Plan[] = [
 export default function Plans() {
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
+  // The caregiver pays, never the elder (Adam, 14 Dec 2026): the elder only reads the plans.
+  const elder = useAuthStore((s) => s.role) === 'elder';
   const qc = useQueryClient();
   const [tab, setTab] = useState<PlanKey>('free');
   const [busy, setBusy] = useState(false);
@@ -195,7 +198,7 @@ export default function Plans() {
             ))}
           </View>
 
-          <Pressable
+          {elder ? <Text style={styles.notice}>{t('pay.caregiverOnly')}</Text> : <Pressable
             onPress={choose}
             disabled={busy || isCurrent}
             style={({ pressed }) => [
@@ -212,7 +215,7 @@ export default function Plans() {
                 {isCurrent ? 'Your current plan' : plan.cta}
               </Text>
             )}
-          </Pressable>
+          </Pressable>}
 
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         </View>

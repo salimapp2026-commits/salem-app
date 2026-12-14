@@ -126,7 +126,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mark: { width: 168, height: 172 },
+  // mark-blue.png is cropped to the logo itself (498×600), so centring the box centres the logo.
+  mark: { width: 116, height: 140 },
   welcome: {
     ...type.subtitle,
     color: colors.primary,

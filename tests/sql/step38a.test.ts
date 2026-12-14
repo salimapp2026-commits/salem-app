@@ -1,5 +1,5 @@
-// step38a: the doctor's subscription. The doctor sets the price; the family sees price + 15 %;
-// only the elder or the primary caretaker can subscribe; a real doctor still needs the code;
+// step38a + step38b: the doctor's subscription. The doctor sets the price; the family sees price + 15 %;
+// only the primary caretaker can subscribe, never the elder; a real doctor still needs the code;
 // only Salem's own demo doctors join at once; nobody can read the subscriptions table.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
@@ -53,6 +53,7 @@ beforeAll(async () => {
   await db.exec(migration('20261211120000_step36b_doctor_directory.sql'));
   await db.exec(migration('20261214120000_step38a_doctor_subscription.sql'));
   await db.exec(migration('20261214120000_step38a_doctor_subscription.sql'));   // safe to apply twice
+  await db.exec(migration('20261214180000_step38b_caregiver_pays.sql'));
 }, 60_000);
 
 beforeEach(async () => {
@@ -87,13 +88,13 @@ describe('step38a doctor subscription', () => {
   });
 
   it('a real doctor is never added by the family: they still need the code', async () => {
-    expect(await subscribe(ELDER, REAL)).toBe('code');
+    expect(await subscribe(PRIMARY, REAL)).toBe('code');
     expect(await member(REAL)).toBeUndefined();
     expect(await q('select doctor_price_egp, family_price_egp, status from public.doctor_subscriptions')).toEqual([{ doctor_price_egp: 1000, family_price_egp: 1150, status: 'test' }]);
   });
 
   it('a doctor can’t make themselves a demo doctor', async () => {
-    expect(await subscribe(ELDER, SELF_FLAGGED)).toBe('code');
+    expect(await subscribe(PRIMARY, SELF_FLAGGED)).toBe('code');
     expect(await member(SELF_FLAGGED)).toBeUndefined();
   });
 
@@ -106,17 +107,19 @@ describe('step38a doctor subscription', () => {
 
   it('keeps a removed doctor’s old permissions', async () => {
     await q(`insert into public.care_circle_members (circle_id, user_id, member_role, status, can_read_health) values ('${CIRCLE}', '${DEMO}', 'doctor', 'removed', false)`);
-    await subscribe(ELDER, DEMO);
+    await subscribe(PRIMARY, DEMO);
     expect(await member(DEMO)).toMatchObject({ status: 'active', can_read_health: false });
   });
 
-  it('refuses a family member, a doctor, a stranger’s elder, a doctor with no price and a hidden one', async () => {
+  it('refuses the elder, a family member, a doctor, a stranger’s elder, a doctor with no price and a hidden one', async () => {
+    await expect(subscribe(ELDER, DEMO)).rejects.toThrow(/no_circle/);
+    await expect(subscribe(ELDER, DEMO, ELDER)).rejects.toThrow(/no_circle/);
     await expect(subscribe(FAMILY, DEMO)).rejects.toThrow(/no_circle/);
     await expect(subscribe(REAL, DEMO)).rejects.toThrow(/no_circle/);
     await expect(subscribe(PRIMARY, DEMO, FAMILY)).rejects.toThrow(/no_circle/);
-    await expect(subscribe(ELDER, NO_PRICE)).rejects.toThrow(/doctor_not_available/);
-    await expect(subscribe(ELDER, HIDDEN)).rejects.toThrow(/doctor_not_available/);
-    await expect(subscribe(ELDER, PRIMARY)).rejects.toThrow(/doctor_not_available/);
+    await expect(subscribe(PRIMARY, NO_PRICE)).rejects.toThrow(/doctor_not_available/);
+    await expect(subscribe(PRIMARY, HIDDEN)).rejects.toThrow(/doctor_not_available/);
+    await expect(subscribe(PRIMARY, PRIMARY)).rejects.toThrow(/doctor_not_available/);
     expect((await q('select 1 from public.doctor_subscriptions')).length).toBe(0);
   });
 

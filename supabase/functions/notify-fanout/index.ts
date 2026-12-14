@@ -32,6 +32,10 @@
 //
 // v9 (Rafiq actions, step34e) — also optional:
 //   • recipients: 'user', user_id → that one member, only if active in this elder's circle
+//
+// v10: everyone is sent to at the same moment (it was one after the other: on 13 Dec the
+// third person's SOS left 0.5 s after the first), and the location permissions are read
+// while the recipients are. A critical push that fails is tried once more, as a plain push.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bodyFor, isAlertLocation, locationAllowed } from '../_shared/alertLocation.ts';
@@ -109,6 +113,17 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE);
 
+    // Location permission per member, only looked up for emergency alerts. Started now,
+    // read once the recipients are known.
+    const membersQuery = location || locationOnly
+      ? admin
+        .from('care_circle_members')
+        .select('user_id, member_role, can_read_location, care_circles!inner(elder_id)')
+        .eq('care_circles.elder_id', elder_id)
+        .eq('status', 'active')
+        .then(({ data }) => data ?? [])
+      : null;
+
     const { data: recipientRows, error: recErr } = toUser
       // v9: one named member (a message the elder sent through Rafiq) — only if they are
       // active in this elder's circle.
@@ -137,26 +152,17 @@ Deno.serve(async (req) => {
     const recipients = ((recipientRows ?? []) as { user_id: string; member_role: string; locale: string | null }[])
       .filter((r) => !excludeRoles.includes(r.member_role));
 
-    // Location permission per recipient — only looked up for emergency alerts.
     const canSeeLocation = new Map<string, boolean>();
-    if (location || locationOnly) {
-      const { data: members } = await admin
-        .from('care_circle_members')
-        .select('user_id, member_role, can_read_location, care_circles!inner(elder_id)')
-        .eq('care_circles.elder_id', elder_id)
-        .eq('status', 'active')
-        .in('user_id', recipients.map((r) => r.user_id));
-      for (const m of (members ?? []) as { user_id: string; member_role: string; can_read_location: boolean }[]) {
-        canSeeLocation.set(m.user_id, locationAllowed(m.member_role, m.can_read_location));
-      }
+    for (const m of (await membersQuery ?? []) as { user_id: string; member_role: string; can_read_location: boolean }[]) {
+      canSeeLocation.set(m.user_id, locationAllowed(m.member_role, m.can_read_location));
     }
 
     const oneSignalReady = Boolean(ONESIGNAL_APP_ID && ONESIGNAL_REST_API_KEY);
     const results: unknown[] = [];
 
-    for (const r of recipients) {
+    const sendTo = async (r: (typeof recipients)[number]) => {
       const seesLocation = locationAllowed(r.member_role, canSeeLocation.get(r.user_id));
-      if (locationOnly && !seesLocation) continue;
+      if (locationOnly && !seesLocation) return;
       // Per-recipient wording when the caller supplied both languages.
       const lang = pickLanguage(r.locale);
       const title = texts ? texts[lang].title : title_ar;
@@ -179,7 +185,7 @@ Deno.serve(async (req) => {
           p_error: null,
         });
         results.push({ user_id: r.user_id, location: seesLocation && !!location, status: 'in_app', lang });
-        continue;
+        return;
       }
 
       const { data: tokens } = await admin
@@ -207,34 +213,44 @@ Deno.serve(async (req) => {
           p_error: reason,
         });
         results.push({ user_id: r.user_id, location: seesLocation && !!location, status: 'in_app_only', reason });
-        continue;
+        return;
       }
 
       try {
-        const osResponse = await fetch('https://onesignal.com/api/v1/notifications', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: oneSignalAuth(ONESIGNAL_REST_API_KEY!),
-          },
-          body: JSON.stringify(oneSignalBody({
-            appId: ONESIGNAL_APP_ID!,
-            playerIds,
-            title,
-            text: pushText,
-            lang,
-            critical: severity === 'critical',
-            data: {
-              elder_id, severity, source_kind, source_id,
-              ...(seesLocation && location ? { location_url: location.url } : {}),
+        const send = async (emergencyChannel: boolean) => {
+          const res = await fetch('https://onesignal.com/api/v1/notifications', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: oneSignalAuth(ONESIGNAL_REST_API_KEY!),
             },
-            buttons,
-            extraData,
-            ttlSeconds,
-          })),
+            body: JSON.stringify(oneSignalBody({
+              appId: ONESIGNAL_APP_ID!,
+              playerIds,
+              title,
+              text: pushText,
+              lang,
+              critical: severity === 'critical',
+              emergencyChannel,
+              data: {
+                elder_id, severity, source_kind, source_id,
+                ...(seesLocation && location ? { location_url: location.url } : {}),
+              },
+              buttons,
+              extraData,
+              ttlSeconds,
+            })),
+          });
+          const data = await res.json().catch(() => ({}));
+          return { data, ok: res.ok && Boolean(data?.id) };
+        };
+        let sent = await send(true).catch((e) => {
+          if (severity !== 'critical') throw e;
+          return { data: { errors: [String(e?.message ?? e)] }, ok: false };
         });
-        const osData = await osResponse.json().catch(() => ({}));
-        const success = osResponse.ok && Boolean(osData?.id);
+        // An emergency gets a second try at once, as a plain push (no channel).
+        if (!sent.ok && severity === 'critical') sent = await send(false);
+        const { data: osData, ok: success } = sent;
 
         await admin.rpc('record_notification', {
           p_elder_id: elder_id,
@@ -271,7 +287,9 @@ Deno.serve(async (req) => {
         });
         results.push({ user_id: r.user_id, location: seesLocation && !!location, status: 'error', error: msg });
       }
-    }
+    };
+    // One person's failure never stops the others.
+    await Promise.allSettled(recipients.map(sendTo));
 
     return json({
       recipients_count: recipients.length,

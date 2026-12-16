@@ -8,8 +8,6 @@ on:
   # Daily training is OFF. To turn it on, uncomment (03:17 UTC):
   # schedule:
   #   - cron: '17 3 * * *'
-  push:                      # TEMPORARY: one first run from this branch; removed right after
-    branches: [feature/rafiq-more-data]
 
 permissions:
   contents: read

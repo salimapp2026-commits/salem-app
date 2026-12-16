@@ -66,6 +66,22 @@ new exercise habit, one bad night, hot weather, a fall the elder cancelled.
    synthetic data, and compare the real false-alarm rate with the synthetic one.
 5. Bump `VERSION` in `train.py`. Every score row stores the model version.
 
+## More data (retraining, not live)
+
+`python3 -m rafiq.retrain --lifesnaps rais_anonymized.zip` trains a candidate
+forest on the synthetic elders plus LifeSnaps and compares it with the live
+model (`pip install -r requirements-data.txt`). A safety gate keeps the live
+model unless the candidate is as good or better. It never changes or deploys the
+model; the report goes to `reports/retrain-latest.md`.
+
+GitHub Actions runs the same thing (`.github/workflows/rafiq-retrain.yml`). The
+daily schedule is commented out. Real Salem readings are off
+(`rafiq/salem_export.py`).
+
+LifeSnaps: Yfantidou, S. et al. "LifeSnaps, a 4-month multi-modal dataset
+capturing unobtrusive snapshots of our lives in the wild", *Scientific Data* 9,
+663 (2022). Data: https://zenodo.org/records/6826682, CC BY 4.0.
+
 ## What needs real band data to improve
 
 - **Thresholds and floors** (minimum changes, robust-SD floors, activity ratios)

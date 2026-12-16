@@ -1,0 +1,54 @@
+# Trains a candidate Rafiq model on more data and compares it with the live one.
+# It never deploys, never changes the live model, and uses no secrets and no
+# real Salem readings. The report is in the run summary and the artifact.
+name: Rafiq retrain
+
+on:
+  workflow_dispatch:
+  # Daily training is OFF. To turn it on, uncomment (03:17 UTC):
+  # schedule:
+  #   - cron: '17 3 * * *'
+  push:                      # TEMPORARY: one first run from this branch; removed right after
+    branches: [feature/rafiq-more-data]
+
+permissions:
+  contents: read
+
+jobs:
+  retrain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ml/requirements-data.txt
+      - name: Tests
+        working-directory: ml
+        run: python -m unittest discover -s tests -v
+      - name: Download LifeSnaps (CC BY 4.0, zenodo.org/records/6826682)
+        run: |
+          mkdir -p ml/.cache
+          if curl -fsSL --max-time 3600 -o ml/.cache/rais_anonymized.zip \
+              "https://zenodo.org/records/6826682/files/rais_anonymized.zip?download=1"; then
+            ls -l ml/.cache/rais_anonymized.zip
+            sha256sum ml/.cache/rais_anonymized.zip
+          else
+            rm -f ml/.cache/rais_anonymized.zip
+            echo "::warning::LifeSnaps download failed; the comparison is synthetic only"
+          fi
+      - name: Train a candidate and compare
+        working-directory: ml
+        run: python -m rafiq.retrain --lifesnaps .cache/rais_anonymized.zip
+      - name: Report
+        run: cat ml/reports/retrain-latest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rafiq-retrain
+          path: |
+            ml/reports/retrain-latest.md
+            ml/.cache/candidate.json
+          include-hidden-files: true

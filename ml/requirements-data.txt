@@ -1,0 +1,3 @@
+# Retraining with outside data (rafiq/retrain.py). The app and server need none of this.
+numpy==2.0.2
+pymongo==4.10.1   # only its `bson` reader, for the LifeSnaps dump
